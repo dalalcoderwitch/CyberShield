@@ -704,6 +704,14 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
     source_state = "unknown"
     origin_host = f"[{target[1]}]" if ":" in target[1] else target[1]
     base_url = urlunsplit(("https", origin_host, target[0].path or "/", target[0].query, ""))
+    from .checks.input_surface import inspect_input_surface
+    input_surface = inspect_input_surface(
+        original_sample,
+        url=base_url,
+        status=original_status,
+        media_type=original_media,
+        complete=original_complete,
+    )
 
     def probe(path, limit=4096):
         nonlocal request_count
@@ -833,6 +841,7 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
         error_status=original_status if is_error else None, error_sample_complete=error_complete,
         error_patterns=tuple(error_patterns), public_file_results=tuple(public_results),
         request_count=request_count, passive_xss=passive_xss,
+        input_surface=input_surface,
     )
 
 

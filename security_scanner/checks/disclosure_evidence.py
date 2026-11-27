@@ -7,6 +7,7 @@ import re
 from urllib.parse import urljoin, urlsplit
 
 from .passive_evidence import PassiveXSSEvidence
+from .input_surface import InputSurfaceEvidence
 
 
 SENSITIVE_PATHS = (
@@ -45,10 +46,15 @@ class DisclosureEvidence:
     public_file_results: tuple[tuple[int | None, str, str, str], ...] = ()
     request_count: int = 0
     passive_xss: PassiveXSSEvidence | None = None
+    input_surface: InputSurfaceEvidence | None = None
 
     def __post_init__(self):
         if self.passive_xss is not None and not isinstance(self.passive_xss, PassiveXSSEvidence):
             raise TypeError("Expected sanitized passive HTML evidence")
+        if self.input_surface is not None and not isinstance(
+            self.input_surface, InputSurfaceEvidence
+        ):
+            raise TypeError('Expected sanitized input surface evidence')
         if self.source_map_state not in {"confirmed", "reference_only", "clear", "unknown"}:
             raise ValueError("unsupported source-map evidence state")
         if self.server_headers_available is not None and type(self.server_headers_available) is not bool:

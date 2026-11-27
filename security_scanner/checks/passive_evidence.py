@@ -77,6 +77,7 @@ def _has_direct_pattern(tokens):
     sinks = (
         ["document", ".", "body", ".", "innerHTML", "="],
         ["document", ".", "getElementById", "(", "STRING", ")", ".", "innerHTML", "="],
+        ["document", ".", "querySelector", "(", "STRING", ")", ".", "innerHTML", "="],
     )
     sources = (["location", ".", "hash"], ["location", ".", "search"],
                ["window", ".", "location", ".", "hash"],
