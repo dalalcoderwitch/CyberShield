@@ -197,6 +197,51 @@ def _summarize(findings: list[dict]) -> dict:
     return summary
 
 
+
+def _build_optional_proofgraph(observation):
+    """Build a sanitized optional investigation without networking.
+
+    A malformed or incomplete observation must not become
+    a vulnerability claim or abort the main scanner report.
+    """
+    if observation is None:
+        return None
+
+    if getattr(observation, "state", None) not in (
+        "reflected", "not_reflected"
+    ):
+        return None
+
+    if (
+        type(getattr(observation, "http_status", None)) is not int
+        or observation.http_status != 200
+    ):
+        return None
+
+    try:
+        from .checks.proofgraph_investigation import (
+            build_investigation_report,
+        )
+
+        data = build_investigation_report(
+            observation
+        ).to_dict()
+
+        if data["outcome"] == "insufficient_evidence":
+            return None
+
+        if (
+            data["vulnerability_confirmed"] is not False
+            or data["xss_verification"] != "not_verified"
+        ):
+            return None
+
+        return data
+
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
 def scan_target(
     target_url: str,
     resolved_target=None,
@@ -223,6 +268,7 @@ def scan_target(
 
     scanned_at = datetime.now(timezone.utc).isoformat()
     scan_id = str(uuid4())
+    proofgraph_investigation = None
 
     safe_target_url = _safe_report_target_url(target_url)
     tls_metadata = {}
@@ -666,6 +712,10 @@ def scan_target(
                     else item
                     for item in expanded_results
                 )
+
+                proofgraph_investigation = (
+                    _build_optional_proofgraph(observation)
+                )
             except Exception:
                 # A failed optional probe cannot become a vulnerability.
                 pass
@@ -794,6 +844,17 @@ def scan_target(
         "findings": findings,
         "limitations": REPORT_LIMITATIONS,
         "notice": REPORT_NOTICE,
+        **(
+            {
+                "proofgraph_investigation":
+                    proofgraph_investigation
+            }
+            if (
+                include_active_reflection
+                and proofgraph_investigation is not None
+            )
+            else {}
+        ),
         **({"correlations": safe_correlate_findings(findings),
             "correlation_rules_version": CORRELATION_RULES_VERSION} if include_expanded_checks else {}),
     }
