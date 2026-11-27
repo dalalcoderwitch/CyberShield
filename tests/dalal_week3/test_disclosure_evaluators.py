@@ -530,3 +530,215 @@ def test_server_and_location_raw_values_are_filtered_from_generic_evidence():
     assert evidence.values_for_header("Location") == ()
     assert server_secret not in repr(context) and location_secret not in repr(context)
     assert server_secret not in repr(evidence) and location_secret not in repr(evidence)
+
+
+def test_sensitive_file_recommendations_match_finding_status():
+    scenarios = [
+        (
+            ((200, "found", "dotenv"),),
+            "warning",
+            "امنع الوصول العام",
+        ),
+        (
+            ((200, "unknown", None),),
+            "not_verified",
+            "راجع المسارات",
+        ),
+        (
+            ((404, "not_found", None),) * 6,
+            "passed",
+            "حافظ على منع نشر",
+        ),
+    ]
+
+    for observations, expected_status, expected_advice in scenarios:
+        evidence = DisclosureEvidence(
+            sensitive_results=observations,
+        )
+
+        finding = results_for(evidence)["sensitive_file_exposure"]
+
+        assert finding.status == expected_status
+        assert expected_advice in finding.recommendation
+
+
+def test_directory_listing_recommendations_match_status():
+    scenarios = [
+        (
+            ((200, "listing"), (404, "not_found")),
+            "warning",
+            "عطّل عرض فهرس المجلدات",
+        ),
+        (
+            ((403, "unknown"), (404, "not_found")),
+            "not_verified",
+            "راجع استجابات المسارات",
+        ),
+        (
+            ((404, "not_found"), (410, "not_found")),
+            "passed",
+            "حافظ على تعطيل عرض فهرس المجلدات",
+        ),
+    ]
+
+    for observations, expected_status, expected_advice in scenarios:
+        evidence = DisclosureEvidence(
+            directory_results=observations,
+        )
+
+        finding = results_for(evidence)["directory_listing"]
+
+        assert finding.status == expected_status
+        assert expected_advice in finding.recommendation
+
+def test_source_map_recommendations_match_status():
+    scenarios = [
+        (
+            "confirmed",
+            "warning",
+            "راجع ملف Source Map",
+        ),
+        (
+            "reference_only",
+            "not_verified",
+            "تحقق من مرجع SourceMappingURL",
+        ),
+        (
+            "clear",
+            "passed",
+            "استمر في مراجعة إعدادات",
+        ),
+    ]
+
+    for state, expected_status, expected_advice in scenarios:
+        evidence = DisclosureEvidence(
+            source_map_state=state,
+        )
+
+        finding = results_for(evidence)["source_maps_exposure"]
+
+        assert finding.status == expected_status
+        assert expected_advice in finding.recommendation
+
+ 
+def test_server_information_recommendations_match_status():
+    scenarios = [
+        (
+            DisclosureEvidence(
+                server_headers_available=True,
+                server_header_names=("Server",),
+                server_info_types=("version",),
+            ),
+            "warning",
+            "راجع ترويسات HTTP",
+        ),
+        (
+            DisclosureEvidence(
+                server_headers_available=None,
+            ),
+            "not_verified",
+            "تحقق من إمكانية جمع",
+        ),
+        (
+            DisclosureEvidence(
+                server_headers_available=True,
+                server_header_names=(),
+                server_info_types=(),
+            ),
+            "passed",
+            "حافظ على الحد من المعلومات",
+        ),
+    ]
+
+    for evidence, expected_status, expected_advice in scenarios:
+        finding = results_for(evidence)["server_information_disclosure"]
+
+        assert finding.status == expected_status
+        assert expected_advice in finding.recommendation
+
+
+def test_error_information_recommendations_match_status():
+    scenarios = [
+        (
+            DisclosureEvidence(
+                error_status=500,
+                error_sample_complete=True,
+                error_patterns=("stack_trace",),
+            ),
+            500,
+            "warning",
+            "امنع عرض تفاصيل الأخطاء الداخلية",
+        ),
+        (
+            DisclosureEvidence(
+                error_status=500,
+                error_sample_complete=False,
+            ),
+            500,
+            "not_verified",
+            "راجع سبب عدم اكتمال",
+        ),
+        (
+            DisclosureEvidence(
+                error_status=500,
+                error_sample_complete=True,
+            ),
+            500,
+            "passed",
+            "حافظ على إظهار رسائل أخطاء عامة",
+        ),
+        (
+            DisclosureEvidence(error_status=None),
+            200,
+            "skipped",
+            "لم تكن الاستجابة الحالية",
+        ),
+    ]
+
+    for evidence, http_status, expected_status, expected_advice in scenarios:
+        finding = results_for(
+            evidence,
+            status=http_status,
+        )["error_information_disclosure"]
+
+        assert finding.status == expected_status
+        assert expected_advice in finding.recommendation
+
+
+
+def test_public_security_files_recommendations_match_status():
+    scenarios = [
+        (
+            (
+                (404, "security", "not_found", "unknown"),
+                (410, "security", "not_found", "unknown"),
+                (200, "robots", "present", "text/plain"),
+            ),
+            "warning",
+            "انشر ملف security.txt",
+        ),
+        (
+            (
+                (403, "security", "unknown", "text/html"),
+            ),
+            "not_verified",
+            "راجع إمكانية الوصول",
+        ),
+        (
+            (
+                (200, "security", "present", "text/plain"),
+            ),
+            "passed",
+            "حافظ على تحديث ملف security.txt",
+        ),
+    ]
+
+    for observations, expected_status, expected_advice in scenarios:
+        evidence = DisclosureEvidence(
+            public_file_results=observations,
+        )
+
+        finding = results_for(evidence)["public_security_files"]
+
+        assert finding.status == expected_status
+        assert expected_advice in finding.recommendation
