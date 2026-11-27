@@ -135,7 +135,7 @@ def test_one_probe_internal_failure_does_not_abort_remaining_disclosure_checks(m
 
 
 @pytest.mark.parametrize(("status", "body", "expected"), [
-    (206, b"API_KEY=private\n", "found"),
+    (206, b"API_KEY=private\n", "unknown"),
     (403, b"", "unknown"),
     (404, b"", "not_found"),
     (410, b"", "not_found"),
@@ -742,3 +742,90 @@ def test_public_security_files_recommendations_match_status():
 
         assert finding.status == expected_status
         assert expected_advice in finding.recommendation
+
+
+@pytest.mark.parametrize(
+    ("status", "sample", "complete", "expected_state", "expected_result"),
+    [
+        (200, b"API_KEY=example_test_value\n", True, "found", "warning"),
+        (200, b"API_KEY=example_test_value\n", False, "unknown", "not_verified"),
+        (206, b"API_KEY=example_test_value\n", True, "unknown", "not_verified"),
+        (200, b"<html><title>Welcome</title></html>", True, "unknown", "not_verified"),
+    ],
+)
+def test_sensitive_file_detection_requires_sufficient_evidence(
+    monkeypatch,
+    status,
+    sample,
+    complete,
+    expected_state,
+    expected_result,
+):
+    def fake_probe(_target, path, **_kwargs):
+        if path == "/.env":
+            return {
+                "status": status,
+                "sample": sample,
+                "complete": complete,
+                "media_type": "text/plain",
+                "attempted": True,
+            }
+
+        return {
+            "status": 404,
+            "sample": b"",
+            "complete": False,
+            "media_type": "unknown",
+            "attempted": True,
+        }
+
+    monkeypatch.setattr(
+        scanner,
+        "_safe_disclosure_get",
+        fake_probe,
+    )
+
+    target = (
+        urlparse("https://local.invalid/"),
+        "local.invalid",
+        ["93.184.216.34"],
+    )
+
+    evidence = scanner._collect_disclosure_evidence(
+        target,
+        200,
+        {},
+    )
+
+    assert len(evidence.sensitive_results) == len(SENSITIVE_PATHS)
+    assert evidence.sensitive_results[0][1] == expected_state
+
+    finding = results_for(evidence)["sensitive_file_exposure"]
+    assert finding.status == expected_result
+
+def test_sensitive_exposure_classification_requires_valid_evidence():
+    confirmed = DisclosureEvidence(
+        sensitive_results=((200, "found", "dotenv"),),
+    )
+    finding = results_for(confirmed)["sensitive_file_exposure"]
+
+    assert finding.status == "warning"
+    assert finding.finding_type == "vulnerability"
+    assert finding.verification == "confirmed"
+    assert "امنع الوصول العام" in finding.recommendation
+
+    partial = DisclosureEvidence(
+        sensitive_results=((206, "found", "dotenv"),),
+    )
+    partial_finding = results_for(partial)["sensitive_file_exposure"]
+
+    assert partial_finding.status == "not_verified"
+    assert partial_finding.finding_type != "vulnerability"
+
+    incomplete = DisclosureEvidence(
+        sensitive_results=((200, "unknown", None),),
+    )
+    incomplete_finding = results_for(incomplete)["sensitive_file_exposure"]
+
+    assert incomplete_finding.status == "not_verified"
+    assert incomplete_finding.finding_type != "vulnerability"

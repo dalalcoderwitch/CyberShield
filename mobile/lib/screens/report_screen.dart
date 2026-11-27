@@ -31,32 +31,26 @@ class ReportScreen extends StatelessWidget {
             children: [
               _buildHeader(),
               const SizedBox(height: 22),
-
               const Text(
                 'ملخص الفحص',
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
-
               _buildSummary(),
               const SizedBox(height: 24),
-
               const Text(
                 'تفاصيل نتائج الفحص',
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
-
               if (report.findings.isEmpty)
                 _buildEmptyMessage()
               else
                 ..._buildFindingSections(),
-
               if (report.limitations.isNotEmpty) ...[
                 const SizedBox(height: 18),
                 _buildReportLimitations(),
               ],
-
               const SizedBox(height: 18),
               _buildNotice(),
             ],
@@ -91,13 +85,11 @@ class ReportScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-
           const Text(
             'الموقع الذي تم فحصه',
             style: TextStyle(color: muted, fontSize: 13),
           ),
           const SizedBox(height: 7),
-
           Directionality(
             textDirection: TextDirection.ltr,
             child: SelectableText(
@@ -106,15 +98,11 @@ class ReportScreen extends StatelessWidget {
               style: const TextStyle(color: accent, fontSize: 15),
             ),
           ),
-
           const SizedBox(height: 16),
-
           _InfoRow(label: 'رقم الفحص', value: report.scanId),
           const SizedBox(height: 9),
-
           _InfoRow(label: 'تاريخ الفحص', value: _formatDate(report.scannedAt)),
           const SizedBox(height: 14),
-
           _StatusChip(
             label: _reportStatusLabel(report.status),
             color: _statusColor(report.status),
@@ -126,6 +114,22 @@ class ReportScreen extends StatelessWidget {
 
   // ملخص نتائج الفحوصات
   Widget _buildSummary() {
+    final confirmedVulnerabilities = report.findings
+        .where(
+          (finding) =>
+              finding.status == 'warning' &&
+              finding.findingType == 'vulnerability' &&
+              finding.verification == 'confirmed',
+        )
+        .length;
+
+    final otherWarnings = report.findings
+            .where(
+              (finding) => finding.status == 'warning',
+            )
+            .length -
+        confirmedVulnerabilities;
+
     return Wrap(
       spacing: 10,
       runSpacing: 10,
@@ -143,8 +147,14 @@ class ReportScreen extends StatelessWidget {
           icon: Icons.check_circle_outline,
         ),
         _SummaryCard(
+          title: 'ثغرات مؤكدة',
+          value: confirmedVulnerabilities,
+          color: const Color(0xFFFF7373),
+          icon: Icons.bug_report_outlined,
+        ),
+        _SummaryCard(
           title: 'تحذيرات',
-          value: _summaryValue('warning'),
+          value: otherWarnings,
           color: const Color(0xFFFFC66D),
           icon: Icons.warning_amber_outlined,
         ),
@@ -297,12 +307,10 @@ class ReportScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              _StatusChip(label: _statusLabel(finding.status), color: color),
+              _StatusChip(label: _findingStatusLabel(finding), color: color),
             ],
           ),
-
           const SizedBox(height: 9),
-
           Directionality(
             textDirection: TextDirection.ltr,
             child: Align(
@@ -313,20 +321,16 @@ class ReportScreen extends StatelessWidget {
               ),
             ),
           ),
-
           const Divider(height: 24, color: Color(0xFF29364C)),
-
           _InfoRow(
             label: 'مستوى الخطورة',
             value: _severityLabel(finding.severity),
           ),
           const SizedBox(height: 9),
-
           _InfoRow(
             label: 'مستوى الثقة',
             value: _confidenceLabel(finding.confidence),
           ),
-
           if (finding.explanation.isNotEmpty) ...[
             const SizedBox(height: 16),
             const Text(
@@ -339,7 +343,6 @@ class ReportScreen extends StatelessWidget {
               style: const TextStyle(color: muted, height: 1.7),
             ),
           ],
-
           if (finding.evidence != null) ...[
             const SizedBox(height: 16),
             const Text(
@@ -360,7 +363,6 @@ class ReportScreen extends StatelessWidget {
               ),
             ),
           ],
-
           if (finding.impact.isNotEmpty) ...[
             const SizedBox(height: 16),
             const Text(
@@ -412,7 +414,6 @@ class ReportScreen extends StatelessWidget {
             const SizedBox(height: 6),
             Text(finding.remediation, style: const TextStyle(height: 1.7)),
           ],
-
           if (finding.limitations.isNotEmpty) ...[
             const SizedBox(height: 16),
             const Text(
@@ -420,7 +421,6 @@ class ReportScreen extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 7),
-
             ...finding.limitations.map(
               (item) => Padding(
                 padding: const EdgeInsets.only(bottom: 5),
@@ -482,7 +482,6 @@ class ReportScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-
           ...report.limitations.map(
             (item) => Padding(
               padding: const EdgeInsets.only(bottom: 9),
@@ -598,6 +597,16 @@ class ReportScreen extends StatelessWidget {
   }
 
   // ترجمة حالة الفحص
+  String _findingStatusLabel(Finding finding) {
+    if (finding.status == 'warning' &&
+        finding.findingType == 'vulnerability' &&
+        finding.verification == 'confirmed') {
+      return 'ثغرة مؤكدة';
+    }
+
+    return _statusLabel(finding.status);
+  }
+
   String _statusLabel(String status) {
     switch (status) {
       case 'passed':

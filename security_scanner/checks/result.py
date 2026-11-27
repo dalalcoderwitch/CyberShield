@@ -37,6 +37,9 @@ class CheckResult:
     recommendation: str
     limitations: tuple[str, ...] | list[str] = ()
 
+    finding_type: str | None = None
+    verification: str | None = None
+
     def __post_init__(self):
         required_text_fields = (
             "check_id",
@@ -81,15 +84,62 @@ class CheckResult:
                 "Each limitation must be a non-empty string"
             )
 
+        allowed_finding_types = {
+            "vulnerability",
+            "misconfiguration",
+            "informational",
+            "operational_error",
+        }
+        allowed_verifications = {
+            "confirmed",
+            "potential",
+            "inconclusive",
+            "not_applicable",
+        }
+
+        if self.finding_type is not None:
+            if self.finding_type not in allowed_finding_types:
+                raise ValueError("Unsupported finding_type")
+
+        if self.verification is not None:
+            if self.verification not in allowed_verifications:
+                raise ValueError("Unsupported verification")
+
+        if (
+            self.finding_type == "vulnerability"
+            and self.verification != "confirmed"
+        ):
+            raise ValueError(
+                "A vulnerability requires confirmed verification"
+            )
+
+        if (
+            self.finding_type == "vulnerability"
+            and self.status != "warning"
+        ):
+            raise ValueError(
+                "A confirmed vulnerability must use the legacy warning status"
+            )
+
+        if (
+            self.finding_type == "operational_error"
+            and self.status != "error"
+        ):
+            raise ValueError(
+                "Operational errors must use the error status"
+            )
+
+
         object.__setattr__(
             self,
             "limitations",
             tuple(self.limitations),
         )
 
+
     def to_dict(self) -> dict:
-        """Return a fresh dictionary matching the existing report schema."""
-        return {
+        """Serialize a finding while preserving legacy compatibility."""
+        result = {
             "check_id": self.check_id,
             "title": self.title,
             "status": self.status,
@@ -100,3 +150,11 @@ class CheckResult:
             "recommendation": self.recommendation,
             "limitations": list(self.limitations),
         }
+
+        if self.finding_type is not None:
+            result["finding_type"] = self.finding_type
+
+        if self.verification is not None:
+            result["verification"] = self.verification
+
+        return result

@@ -6,6 +6,8 @@ class Finding {
   final String status;
   final String severity;
   final String confidence;
+  final String? findingType;
+  final String? verification;
   final Object? evidence;
   final String explanation;
   final String recommendation;
@@ -21,6 +23,8 @@ class Finding {
     required this.status,
     required this.severity,
     required this.confidence,
+    this.findingType,
+    this.verification,
     this.evidence,
     required this.explanation,
     required this.recommendation,
@@ -53,6 +57,8 @@ class Finding {
       status: _readString(json['status']),
       severity: _readString(json['severity']),
       confidence: _readString(json['confidence']),
+      findingType: json['finding_type'] as String?,
+      verification: json['verification'] as String?,
       evidence: isCookieFinding
           ? CookiePrivacy.redactEvidence(json['evidence'])
           : json['evidence'],
@@ -78,6 +84,8 @@ class Finding {
       'recommendation': recommendation,
       'limitations': limitations,
     };
+    if (findingType != null) json['finding_type'] = findingType;
+    if (verification != null) json['verification'] = verification;
     if (impact.isNotEmpty) json['impact'] = impact;
     if (remediation.isNotEmpty) json['remediation'] = remediation;
     if (relations.isNotEmpty) json['relations'] = relations;

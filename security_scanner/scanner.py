@@ -718,16 +718,37 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
         request_count += int(result.get("attempted", False))
         return result
 
+
     for path in SENSITIVE_PATHS:
         item = probe(path)
         status = item["status"]
+
         if status in (404, 410):
-            sensitive_results.append((status, "not_found", None))
-        elif status in (200, 206):
-            marker = classify_sensitive_sample(path, item["sample"])
-            sensitive_results.append((status, "found" if marker else "unknown", marker))
+            sensitive_results.append(
+                (status, "not_found", None)
+            )
+
+        elif status == 200 and item.get("complete") is True:
+            marker = classify_sensitive_sample(
+                path,
+                item["sample"],
+            )
+
+            sensitive_results.append(
+                (
+                    status,
+                    "found" if marker else "unknown",
+                    marker,
+                )
+            )
+
         else:
-            sensitive_results.append((status, "unknown", None))
+            sensitive_results.append(
+                (status, "unknown", None)
+            )
+
+
+
 
     if original_status is not None and 200 <= original_status < 300 and original_media == "text/html":
         raw_refs = local_asset_references(original_sample)

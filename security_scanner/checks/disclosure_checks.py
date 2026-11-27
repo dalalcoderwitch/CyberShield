@@ -1,3 +1,8 @@
+
+
+
+from dataclasses import replace
+
 """Evidence-only evaluators for bounded Disclosure probes."""
 
 from .evaluator import CheckEvaluator
@@ -45,23 +50,16 @@ class DisclosureEvaluator(CheckEvaluator):
         return self._public_files(data)
 
     def _sensitive(self, data):
-        detected = [(i, marker) for i, (_status, outcome, marker) in enumerate(data.sensitive_results, 1) if outcome == "found"]
-        uncertain = sum(outcome == "unknown" for _status, outcome, _marker in data.sensitive_results)
-        absent = sum(outcome == "not_found" for _status, outcome, _marker in data.sensitive_results)
+        from dataclasses import replace
+        detected = [(index, marker) for index, (status, outcome, marker) in enumerate(data.sensitive_results, 1) if status == 200 and outcome == 'found' and (marker is not None)]
+        uncertain = sum((1 for status, outcome, marker in data.sensitive_results if outcome == 'unknown' or (outcome == 'found' and (status != 200 or marker is None))))
+        absent = sum((1 for _status, outcome, _marker in data.sensitive_results if outcome == 'not_found'))
         if detected:
-            return self._result("warning", "high", "high",
-                                f"تم تأكيد محتوى حساس في {len(detected)} من ستة مسارات ثابتة (المؤشرات: {', '.join(str(i) for i, _ in detected)}).",
-                                "تطابقت استجابة واحدة أو أكثر مع توقيع محتوى محدد؛ لم يُحتفظ بالمحتوى أو الأسرار.",
-                                ("اقتصر الفحص على ستة مسارات ثابتة، ولا يمثل قائمة شاملة.",))
+            finding = self._result('warning', 'high', 'high', f"تم تأكيد محتوى حساس في {len(detected)} من ستة مسارات ثابتة (المؤشرات: {', '.join((str(i) for i, _ in detected))}).", 'تطابقت استجابة واحدة أو أكثر مع توقيع محتوى محدد؛ لم يُحتفظ بالمحتوى أو الأسرار.', ('اقتصر الفحص على ستة مسارات ثابتة، ولا يمثل قائمة شاملة.',))
+            return replace(finding, finding_type='vulnerability', verification='confirmed')
         if uncertain or len(data.sensitive_results) < 6:
-            return self._result("not_verified", "info", "low",
-                                f"تعذر تصنيف {uncertain + max(0, 6-len(data.sensitive_results))} من ستة مسارات ضمن العينة المحدودة.",
-                                "HTTP 200 وحده أو عينة غير حاسمة لا يثبت وجود ملف حساس.",
-                                ("المسارات غير المختبرة أو غير الحاسمة لا يمكن استنتاج حالتها.",))
-        return self._result("passed", "info", "medium",
-                            f"لم يُعثر على محتوى مطابق في المسارات المختبرة؛ {absent} منها أعاد 404/410.",
-                            "لم يظهر توقيع محتوى حساس في المسارات الثابتة التي أمكن فحصها.",
-                            ("هذه النتيجة تخص المسارات الستة المحددة فقط.",))
+            return self._result('not_verified', 'info', 'low', f'تعذر تصنيف {uncertain + max(0, 6 - len(data.sensitive_results))} من ستة مسارات ضمن العينة المحدودة.', 'HTTP 200 وحده أو عينة غير حاسمة لا يثبت وجود ملف حساس.', ('المسارات غير المختبرة أو غير الحاسمة لا يمكن استنتاج حالتها.',))
+        return self._result('passed', 'info', 'medium', f'لم يُعثر على محتوى مطابق في المسارات المختبرة؛ {absent} منها أعاد 404/410.', 'لم يظهر توقيع محتوى حساس في المسارات الثابتة التي أمكن فحصها.', ('هذه النتيجة تخص المسارات الستة المحددة فقط.',))
 
     def _source_maps(self, data):
         if data.source_map_state == "confirmed":
