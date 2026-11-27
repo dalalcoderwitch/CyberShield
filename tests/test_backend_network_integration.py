@@ -233,7 +233,7 @@ Sydvx0FeNWmqPBhmlaj0SqH0
     certificate_path.write_text(certificate_pem, encoding="ascii")
     key_path.write_text(private_key_pem, encoding="ascii")
 
-    body = b"RAW_RESPONSE_SECRET_DO_NOT_LEAK|" + (b"x" * 20000)
+    body = b"RAW_RESPONSE_SECRET_DO_NOT_LEAK|" + (b"x" * 25000)
     body_samples = []
     dns_lookups = []
     received_sni = []
@@ -539,7 +539,7 @@ Sydvx0FeNWmqPBhmlaj0SqH0
 
         assert len(body_samples) == 1
         sample, complete, limit = body_samples[0]
-        assert limit == 16 * 1024
+        assert limit == 20 * 1024
         assert len(sample) == limit
         assert sample == body[:limit]
         assert complete is False
@@ -563,7 +563,7 @@ Sydvx0FeNWmqPBhmlaj0SqH0
         slow_sample, slow_complete, slow_limit = body_samples[1]
         assert slow_sample == b""
         assert slow_complete is False
-        assert slow_limit == 16 * 1024
+        assert slow_limit == 20 * 1024
 
         # A trusted certificate for localhost must still fail for a different
         # requested hostname through the same Flask -> scanner -> TLS path.

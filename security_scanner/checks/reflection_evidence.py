@@ -88,7 +88,7 @@ def inspect_reflection(
         or media_type != "text/html"
         or complete is not True
         or not isinstance(sample, bytes)
-        or not 0 < len(sample) <= 16384
+        or not 0 < len(sample) <= 20480
     ):
         return ReflectionEvidence()
 

@@ -1025,7 +1025,7 @@ def _safe_get_response(
             if 400 <= response.status_code <= 599:
                 sample_limit = 4096
             elif 200 <= response.status_code < 300 and response_media_type == "text/html":
-                sample_limit = 16384
+                sample_limit = 20480
             else:
                 sample_limit = 0
             sample, sample_complete = _read_bounded_identity_sample(response, sample_limit) if sample_limit else (b"", False)

@@ -1,3 +1,4 @@
+import time
 from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit, urljoin
 from uuid import uuid4
@@ -201,6 +202,8 @@ def scan_target(
     resolved_target=None,
     deadline: float | None = None,
     include_expanded_checks: bool = False,
+    include_active_reflection: bool = False,
+    authorization_confirmed: bool = False,
 ) -> dict:
     """
     تنفيذ الفحوصات المحددة وإرجاع تقرير منظم.
@@ -209,6 +212,14 @@ def scan_target(
     """
     if type(include_expanded_checks) is not bool:
         raise TypeError("include_expanded_checks must be a bool")
+    if type(include_active_reflection) is not bool:
+        raise TypeError("include_active_reflection must be a bool")
+    if type(authorization_confirmed) is not bool:
+        raise TypeError("authorization_confirmed must be a bool")
+    if include_active_reflection and not include_expanded_checks:
+        raise ValueError("Active reflection requires expanded checks")
+    if include_active_reflection and not authorization_confirmed:
+        raise PermissionError("Explicit authorization required")
 
     scanned_at = datetime.now(timezone.utc).isoformat()
     scan_id = str(uuid4())
@@ -223,6 +234,9 @@ def scan_target(
     cors_evidence = {}
     disclosure_capture = {}
     disclosure_evidence = None
+    reflection_sample = b""
+    reflection_complete = False
+    reflection_media = "unknown"
 
     # يجب أن يبقى فحص الهدف داخل الماسح فعالًا،
     # حتى لو استُدعيت هذه الدالة مباشرةً خارج Flask.
@@ -517,6 +531,14 @@ def scan_target(
                 cors_error = _safe_cors_preflight(target, deadline=deadline, capture=cors_evidence)
                 if cors_error is not None:
                     cors_evidence["error"] = cors_error
+                if include_active_reflection:
+                    reflection_sample = disclosure_capture.get("sample", b"")
+                    reflection_complete = disclosure_capture.get(
+                        "sample_complete", False
+                    )
+                    reflection_media = disclosure_capture.get(
+                        "media_type", "unknown"
+                    )
                 try:
                     disclosure_evidence = _collect_disclosure_evidence(
                         target, status_code, disclosure_capture, deadline=deadline
@@ -599,6 +621,56 @@ def scan_target(
             _headers=headers if error is None else {},
             disclosure_evidence=disclosure_evidence if error is None else None,
         ))
+
+        # Active reflection is strictly opt-in. Never run in a default scan.
+        if (
+            include_active_reflection
+            and authorization_confirmed is True
+            and error is None
+            and status_code == 200
+            and reflection_media == "text/html"
+            and reflection_complete is True
+            and isinstance(reflection_sample, bytes)
+            and 0 < len(reflection_sample) <= 20480
+            and (deadline is None or time.monotonic() < deadline)
+        ):
+            try:
+                from .checks.reflection_workflow import (
+                    assess_reflection_candidate,
+                )
+                from .checks.reflection_reporting import (
+                    merge_reflection_finding,
+                )
+
+                def reflection_sender(probe_url, **capture_options):
+                    return _safe_get_response(
+                        probe_url,
+                        deadline=deadline,
+                        **capture_options,
+                    )
+
+                observation = assess_reflection_candidate(
+                    reflection_sample,
+                    base_url=target_url,
+                    approved_origin=safe_target_url,
+                    authorization_confirmed=True,
+                    status=status_code,
+                    media_type=reflection_media,
+                    complete=reflection_complete,
+                    sender=reflection_sender,
+                )
+
+                expanded_results = tuple(
+                    merge_reflection_finding(item, observation)
+                    if item.check_id == "xss_passive_indicators"
+                    else item
+                    for item in expanded_results
+                )
+            except Exception:
+                # A failed optional probe cannot become a vulnerability.
+                pass
+
+        reflection_sample = b""
 
         # SPF uses only the hostname captured after target validation.
         spf_domain = (

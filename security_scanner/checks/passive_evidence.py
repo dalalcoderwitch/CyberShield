@@ -150,7 +150,7 @@ def collect_passive_xss_sample(sample, *, status, media_type, complete):
         return PassiveXSSEvidence()
     if media_type != "text/html" or complete is not True or status == 206:
         return PassiveXSSEvidence(status, "inconclusive")
-    if not isinstance(sample, bytes) or not sample or len(sample) > 16384:
+    if not isinstance(sample, bytes) or not sample or len(sample) > 20480:
         return PassiveXSSEvidence(status, "inconclusive")
     try:
         text = sample.decode("utf-8", "strict")

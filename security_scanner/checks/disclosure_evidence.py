@@ -238,7 +238,7 @@ class _AssetParser(HTMLParser):
 def local_asset_references(sample: bytes):
     try:
         parser = _AssetParser()
-        parser.feed(sample[:16384].decode("utf-8", "replace"))
+        parser.feed(sample[:20480].decode("utf-8", "replace"))
         return tuple(parser.references)
     except Exception:
         return ()

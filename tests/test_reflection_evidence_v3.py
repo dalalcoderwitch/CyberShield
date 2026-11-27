@@ -96,7 +96,7 @@ def test_wrong_media_type_inconclusive():
 
 def test_oversized_sample_inconclusive():
     assert inspect(
-        "<p>" + MARKER + "</p>" + ("x" * 17000)
+        "<p>" + MARKER + "</p>" + ("x" * 21000)
     ).state == "inconclusive"
 
 

@@ -9,10 +9,10 @@ from .reflection_evidence import inspect_reflection
 
 
 _ALLOWED_PATHS = frozenset({
-    "/", "/search", "/find", "/catalog/filter",
+    "/", "/search", "/find", "/catalog/filter", "/catalog",
 })
 _QUERY = re.compile(
-    r"(?:q|query|search|term|keyword|s|text)=[A-Za-z0-9_-]{0,32}\Z"
+    r"(?:q|query|search|searchTerm|term|keyword|s|text)=[A-Za-z0-9_-]{0,32}\Z"
 )
 
 

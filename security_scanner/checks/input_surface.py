@@ -1,4 +1,4 @@
-﻿"""Bounded inventory of input surfaces in an existing HTML response."""
+"""Bounded inventory of input surfaces in an existing HTML response."""
 
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -127,7 +127,7 @@ def inspect_input_surface(
         or media_type != "text/html"
         or complete is not True
         or not isinstance(sample, bytes)
-        or not 0 < len(sample) <= 16384
+        or not 0 < len(sample) <= 20480
         or not isinstance(url, str)
         or len(url) > 2048
         or not _same_https_origin(url, "")
