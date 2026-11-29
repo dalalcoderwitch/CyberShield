@@ -61,7 +61,8 @@ def _validate_scope(reflection, encoding):
 
 def _validate_encoding(encoding):
     if (
-        encoding.get("http_status") != 200
+        type(encoding.get("http_status")) is not int
+        or encoding.get("http_status") != 200
         or encoding.get("sample_complete") is not True
         or encoding.get("request_error") is not None
     ):
@@ -123,7 +124,8 @@ def build_proofgraph_v2(
     _validate_scope(reflection, encoding)
 
     if (
-        reflection.get("http_status") != 200
+        type(reflection.get("http_status")) is not int
+        or reflection.get("http_status") != 200
         or reflection.get("reflection_state") != "reflected"
         or reflection.get("contexts") != ["script_code"]
         or reflection.get("xss_confirmed") is not False
