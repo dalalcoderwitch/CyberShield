@@ -14,6 +14,7 @@ def reflection():
         "path": "/catalog",
         "parameter": "searchTerm",
         "http_status": 200,
+        "checked_at_utc": "2026-11-27T12:00:00+00:00",
         "reflection_state": "reflected",
         "contexts": ["script_code"],
         "xss_confirmed": False,
@@ -26,6 +27,7 @@ def encoding():
         "path": "/catalog",
         "parameter": "searchTerm",
         "http_status": 200,
+        "checked_at_utc": "2026-11-27T12:01:00+00:00",
         "request_error": None,
         "sample_complete": True,
         "encoding_evidence": {

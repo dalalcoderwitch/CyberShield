@@ -59,6 +59,35 @@ def _validate_scope(reflection, encoding):
         raise ValueError("Unsupported evidence input")
 
 
+def _validate_evidence_timestamps(reflection, encoding):
+    """Validate timezone-aware source timestamp claims."""
+
+    from datetime import datetime
+
+    for record in (reflection, encoding):
+        value = record.get("checked_at_utc")
+
+        if (
+            type(value) is not str
+            or not 1 <= len(value) <= 64
+        ):
+            raise ValueError(
+                "Missing or invalid evidence timestamp"
+            )
+
+        try:
+            parsed = datetime.fromisoformat(value)
+
+            if parsed.utcoffset() is None:
+                raise ValueError(
+                    "Evidence timestamp requires timezone"
+                )
+
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(
+                "Invalid evidence timestamp"
+            ) from exc
+
 def _validate_encoding(encoding):
     if (
         type(encoding.get("http_status")) is not int
@@ -122,6 +151,7 @@ def build_proofgraph_v2(
         raise ValueError("Unsupported candidate provenance")
 
     _validate_scope(reflection, encoding)
+    _validate_evidence_timestamps(reflection, encoding)
 
     if (
         type(reflection.get("http_status")) is not int
