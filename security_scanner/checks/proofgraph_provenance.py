@@ -98,7 +98,7 @@ def create_provenance_manifest(
         candidate_source=candidate_source,
     )
 
-    if reproduced != report:
+    if _canonical(reproduced) != _canonical(report):
         raise ValueError(
             "Saved report cannot be reproduced from sources"
         )
@@ -198,7 +198,7 @@ def verify_provenance_manifest(
         candidate_source=candidate_source,
     )
 
-    if manifest != expected:
+    if _canonical(manifest) != _canonical(expected):
         raise ValueError(
             "Manifest differs from current evidence records"
         )
