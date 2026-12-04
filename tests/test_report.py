@@ -421,7 +421,7 @@ def test_timeout_is_reported_without_false_success(monkeypatch):
     }
 
     assert findings["https_connection"]["status"] == "error"
-    assert findings["https_connection"]["severity"] == "medium"
+    assert findings["https_connection"]["severity"] == "info"
     assert findings["https_connection"]["confidence"] == "high"
     assert "المهلة" in findings["https_connection"]["explanation"]
     assert report["summary"]["passed"] == 0
@@ -618,7 +618,7 @@ def test_connection_errors_keep_headers_unverified(
 
     https_finding = findings["https_connection"]
     assert https_finding["status"] == expected_https_status
-    assert https_finding["severity"] == "medium"
+    assert https_finding["severity"] == ("medium" if expected_https_status == "warning" else "info")
     assert https_finding["confidence"] == "high"
     assert https_finding["evidence"].endswith(error + ".")
     assert report["http_status"] is None

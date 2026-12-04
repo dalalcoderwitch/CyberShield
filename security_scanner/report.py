@@ -368,7 +368,7 @@ def scan_target(
             )
         )
     else:
-        https_severity = "medium"
+        https_severity = "medium" if error in {"invalid", "not_allowed", "tls"} else "info"
         https_confidence = "high"
         recommendation = (
             "\u062a\u062d\u0642\u0642\u064a \u0645\u0646 \u0635\u0644\u0627\u062d\u064a\u0629 \u0627\u0644\u0631\u0627\u0628\u0637 \u0648\u0625\u0645\u0643\u0627\u0646\u064a\u0629 \u0627\u0644\u0648\u0635\u0648\u0644 \u0648\u0635\u062d\u0629 \u0625\u0639\u062f\u0627\u062f TLS\u060c \u062b\u0645 \u0623\u0639\u064a\u062f\u064a \u0627\u0644\u0641\u062d\u0635."
@@ -436,6 +436,11 @@ def scan_target(
             https_status = "error"
             explanation = (
                 "\u062a\u0639\u0630\u0631 \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0628\u0627\u0644\u0645\u0648\u0642\u0639."
+            )
+
+        if error in {"timeout", "connection"} and tls_metadata.get("verified") is True:
+            explanation = (
+                "تم التحقق من شهادة TLS، لكن لم تكتمل استجابة HTTP ضمن شروط الفحص."
             )
 
         findings.append(

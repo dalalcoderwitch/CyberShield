@@ -1,5 +1,9 @@
 import ipaddress
 import socket
+from contextlib import contextmanager
+from functools import partial
+from http.client import SWITCHING_PROTOCOLS, HTTPException, HTTPResponse, _read_headers
+from io import BufferedReader, RawIOBase
 from queue import Empty, Queue
 from threading import BoundedSemaphore, Thread
 from urllib.parse import urlparse, urlunsplit, urljoin, urlsplit
@@ -9,6 +13,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3 import HTTPSConnectionPool, PoolManager
 from urllib3.connection import HTTPSConnection
+from urllib3.exceptions import ReadTimeoutError
 
 
 # DNS limits: per-attempt timeout and at most four concurrent attempts.
@@ -154,30 +159,174 @@ def _capture_tls_socket_metadata(tls_socket, destination):
         destination["chain_available"] = None
 
 
+@contextmanager
+def _socket_deadline(sock, deadline):
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError("HTTPS request exceeded the scan deadline")
+    inactivity_timeout = sock.gettimeout()
+    if inactivity_timeout is not None and inactivity_timeout <= remaining:
+        yield
+        return
+    sock.settimeout(remaining)
+    try:
+        yield
+    finally:
+        sock.settimeout(inactivity_timeout)
+
+
+class _DeadlineSocketReader(RawIOBase):
+    """Apply an absolute deadline to each read by the HTTP parser."""
+
+    def __init__(self, sock, deadline):
+        super().__init__()
+        self._sock = sock
+        self._deadline = deadline
+        self._stream = None
+        self._stream = sock.makefile("rb", buffering=0)
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        with _socket_deadline(self._sock, self._deadline):
+            return self._stream.readinto(buffer)
+
+    def close(self):
+        try:
+            if self._stream is not None:
+                self._stream.close()
+        finally:
+            super().close()
+
+
+class _ResponseReader(BufferedReader):
+    checking_headers = True
+
+    def readline(self, size=-1):
+        line = super().readline(size)
+        # http.client accepts EOF as the end of headers. Require a real
+        # blank line, and reject EOF in a status or header line as well.
+        if self.checking_headers and not line.endswith(b"\n"):
+            raise HTTPException("Incomplete HTTP response headers")
+        return line
+
+
+class _CompleteHTTPResponse(HTTPResponse):
+    _MAX_INTERIM_RESPONSES = 16
+
+    def __init__(self, sock, *, deadline, method=None):
+        super().__init__(
+            # HTTPResponse opens its stream through makefile().
+            _ResponseSocket(sock, deadline),
+            method=method,
+        )
+
+    def _read_status(self):
+        # http.client.begin() skips only 100 Continue. Consume other interim
+        # responses on the same stream before it parses the final headers.
+        for interim_count in range(self._MAX_INTERIM_RESPONSES + 1):
+            version, status, reason = super()._read_status()
+            if status >= 200:
+                return version, status, reason
+            if status == SWITCHING_PROTOCOLS:
+                raise HTTPException("HTTPS protocol upgrade is unsupported")
+            if interim_count == self._MAX_INTERIM_RESPONSES:
+                raise HTTPException("Too many informational HTTP responses")
+            # Reuse the standard line and header count limits. The stream
+            # also enforces the scan deadline and the terminating blank line.
+            _read_headers(self.fp)
+
+    def begin(self):
+        try:
+            super().begin()
+            self.fp.checking_headers = False
+        except BaseException:
+            self.close()
+            raise
+
+
+class _ResponseSocket:
+    def __init__(self, sock, deadline):
+        self._sock = sock
+        self._deadline = deadline
+
+    def makefile(self, mode):
+        if self._deadline is None:
+            stream = self._sock.makefile(mode, buffering=0)
+        else:
+            stream = _DeadlineSocketReader(self._sock, self._deadline)
+        return _ResponseReader(stream)
+
+
 class _MetadataHTTPSConnection(HTTPSConnection):
+    _scan_deadline = None
+
+    def _new_conn(self):
+        # The socket retains its TCP timeout when urllib3 wraps it for TLS.
+        # Give the handshake only the part of the connect budget still available.
+        if getattr(self, "_tls_metadata_destination", None) is None or not isinstance(self.timeout, (int, float)):
+            return super()._new_conn()
+
+        connect_deadline = time.monotonic() + self.timeout
+        if self._scan_deadline is not None:
+            connect_deadline = min(connect_deadline, self._scan_deadline)
+            remaining = connect_deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("HTTPS request exceeded the scan deadline before TCP connect")
+            original_timeout = self.timeout
+            self.timeout = remaining
+            try:
+                sock = super()._new_conn()
+            finally:
+                self.timeout = original_timeout
+        else:
+            sock = super()._new_conn()
+        try:
+            remaining = connect_deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("TCP connection exhausted the TLS connect budget")
+            sock.settimeout(remaining)
+        except OSError:
+            sock.close()
+            raise
+        return sock
+
+    def send(self, data):
+        if self._scan_deadline is None or self.sock is None:
+            return super().send(data)
+        with _socket_deadline(self.sock, self._scan_deadline):
+            return super().send(data)
+
     def connect(self):
         super().connect()
         destination = getattr(self, "_tls_metadata_destination", None)
-        if destination is not None and self.sock is not None:
+        if destination is not None and self.sock is not None and self.is_verified:
+            destination["verified"] = True
             _capture_tls_socket_metadata(self.sock, destination)
 
 
 class _MetadataHTTPSConnectionPool(HTTPSConnectionPool):
     ConnectionCls = _MetadataHTTPSConnection
 
-    def __init__(self, *args, tls_metadata_destination=None, **kwargs):
+    def __init__(self, *args, tls_metadata_destination=None, response_deadline=None, **kwargs):
         self._tls_metadata_destination = tls_metadata_destination
+        self._response_deadline = response_deadline
         super().__init__(*args, **kwargs)
 
     def _new_conn(self):
         connection = super()._new_conn()
         connection._tls_metadata_destination = self._tls_metadata_destination
+        if self._tls_metadata_destination is not None or self._response_deadline is not None:
+            connection._scan_deadline = self._response_deadline
+            connection.response_class = partial(_CompleteHTTPResponse, deadline=self._response_deadline)
         return connection
 
 
 class _TLSMetadataPoolManager(PoolManager):
-    def __init__(self, *args, tls_metadata_destination=None, **kwargs):
+    def __init__(self, *args, tls_metadata_destination=None, response_deadline=None, **kwargs):
         self._tls_metadata_destination = tls_metadata_destination
+        self._response_deadline = response_deadline
         super().__init__(*args, **kwargs)
         self.pool_classes_by_scheme = self.pool_classes_by_scheme.copy()
         self.pool_classes_by_scheme["https"] = _MetadataHTTPSConnectionPool
@@ -186,6 +335,7 @@ class _TLSMetadataPoolManager(PoolManager):
         if scheme == "https":
             context = dict(request_context or self.connection_pool_kw)
             context["tls_metadata_destination"] = self._tls_metadata_destination
+            context["response_deadline"] = self._response_deadline
             request_context = context
         return super()._new_pool(scheme, host, port, request_context)
 
@@ -193,9 +343,10 @@ class _TLSMetadataPoolManager(PoolManager):
 class PinnedIPAdapter(HTTPAdapter):
     """Connect to a specific IP address while verifying the hostname through TLS."""
 
-    def __init__(self, hostname: str, tls_metadata: dict | None = None):
+    def __init__(self, hostname: str, tls_metadata: dict | None = None, response_deadline=None):
         self.hostname = hostname
         self.tls_metadata = tls_metadata
+        self.response_deadline = response_deadline
         super().__init__(max_retries=0)
 
     def init_poolmanager(
@@ -217,6 +368,7 @@ class PinnedIPAdapter(HTTPAdapter):
             maxsize=maxsize,
             block=block,
             tls_metadata_destination=self.tls_metadata,
+            response_deadline=self.response_deadline,
             **pool_kwargs,
         )
 
@@ -890,6 +1042,49 @@ def _validate_resolved_target(url, target):
         return None, "invalid"
 
 
+
+def _wrapped_request_errors(error):
+    """Walk typed causes carried by Requests, urllib3 and socket errors."""
+    pending = [error]
+    visited = set()
+
+    while pending and len(visited) < 32:
+        current = pending.pop()
+
+        if not isinstance(current, BaseException):
+            continue
+
+        if id(current) in visited:
+            continue
+
+        visited.add(id(current))
+
+        yield current
+        cause = current.__cause__
+        if cause is None and not current.__suppress_context__:
+            cause = current.__context__
+        candidates = (
+            cause,
+            getattr(current, "reason", None),
+            *current.args,
+        )
+
+        for candidate in candidates:
+            if isinstance(candidate, BaseException):
+                pending.append(candidate)
+
+
+def _is_certificate_verification_error(error):
+    """Recognize typed certificate failures in wrapped exceptions."""
+    import ssl
+    from urllib3.util.ssl_match_hostname import CertificateError
+
+    return any(
+        isinstance(cause, (ssl.SSLCertVerificationError, CertificateError))
+        for cause in _wrapped_request_errors(error)
+    )
+
+
 def _safe_get_response(
     url: str,
     resolved_target=None,
@@ -976,12 +1171,17 @@ def _safe_get_response(
     host_header = f"[{hostname}]" if ":" in hostname else hostname
 
     session = requests.Session()
-    session.trust_env = False
-    session.mount("https://", PinnedIPAdapter(hostname, tls_metadata=tls_metadata))
-
     response = None
+    connection_metadata = {} if tls_metadata is None else tls_metadata
 
     try:
+        session.trust_env = False
+        # Requests otherwise consumes the body to prepare Response.next,
+        # even with allow_redirects=False and stream=True.
+        session.get_redirect_target = lambda _response: None
+        session.mount("https://", PinnedIPAdapter(
+            hostname, tls_metadata=connection_metadata, response_deadline=deadline,
+        ))
         response = session.get(
             pinned_url,
             headers={
@@ -995,6 +1195,8 @@ def _safe_get_response(
             stream=True,
             verify=True,
         )
+        if deadline is not None and time.monotonic() >= deadline:
+            return None, {}, "timeout"
 
         if cookie_evidence_capture is not None:
             available, observations = _collect_set_cookie_observations(response)
@@ -1047,15 +1249,25 @@ def _safe_get_response(
             for name in response.headers
             if name.lower() != "set-cookie"
         }
+        if deadline is not None and time.monotonic() >= deadline:
+            return None, {}, "timeout"
         return response.status_code, response_headers, None
 
     except requests.exceptions.Timeout:
         return None, {}, "timeout"
 
-    except requests.exceptions.SSLError:
-        return None, {}, "tls"
-
-    except requests.exceptions.RequestException:
+    except requests.exceptions.RequestException as exc:
+        if (
+            isinstance(exc, requests.exceptions.SSLError)
+            and not connection_metadata.get("verified")
+            and _is_certificate_verification_error(exc)
+        ):
+            return None, {}, "tls"
+        if any(
+            isinstance(cause, (TimeoutError, ReadTimeoutError))
+            for cause in _wrapped_request_errors(exc)
+        ):
+            return None, {}, "timeout"
         return None, {}, "connection"
 
     finally:

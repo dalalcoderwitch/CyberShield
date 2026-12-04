@@ -612,8 +612,12 @@ def test_tls_error_does_not_pass_https(monkeypatch):
     mock_public_dns(monkeypatch)
 
     def fake_get(session, url, **kwargs):
+        import ssl
+
         raise requests.exceptions.SSLError(
-            "Certificate verification failed"
+            ssl.SSLCertVerificationError(
+                1, "certificate verify failed"
+            )
         )
 
     monkeypatch.setattr(requests.Session, "get", fake_get)
@@ -1081,6 +1085,20 @@ Sydvx0FeNWmqPBhmlaj0SqH0
     disclosure_mode = {"enabled": False}
     error_mode = {"enabled": False}
     disclosure_requests = []
+    release_http_headers = Event()
+    client_socket_closed = Event()
+    slow_headers_disconnected = Event()
+    slow_body_disconnected = Event()
+    final_response = b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"
+    early_hints = b"HTTP/1.1 103 Early Hints\r\nStrict-Transport-Security: max-age=31536000\r\n\r\n"
+    informational_responses = {
+        "/early-hints-final": early_hints + final_response,
+        "/early-hints-eof": early_hints,
+        "/processing-final": b"HTTP/1.1 102 Processing\r\n\r\n" + final_response,
+        "/continue-final": b"HTTP/1.1 100 Continue\r\n\r\n" + final_response,
+        "/too-many-hints": (early_hints + b"HTTP/1.1 100 Continue\r\n\r\n") * 10 + final_response,
+        "/switching-protocols": b"HTTP/1.1 101 Switching Protocols\r\n\r\n",
+    }
 
     class TestHandler(BaseHTTPRequestHandler):
         def do_OPTIONS(self):
@@ -1096,6 +1114,47 @@ Sydvx0FeNWmqPBhmlaj0SqH0
 
         def do_GET(self):
             requests_seen["count"] += 1
+
+            if self.path in informational_responses:
+                self.connection.sendall(informational_responses[self.path])
+                return
+
+            if self.path in {"/headers-eof", "/header-line-eof"}:
+                ending = b"\r\n" if self.path == "/headers-eof" else b""
+                self.connection.sendall(
+                    b"HTTP/1.1 200 OK\r\nX-Test: VAL01_PRIVATE_HEADER" + ending
+                )
+                return
+
+            if self.path in {"/slow-headers", "/slow-body"}:
+                headers_only = self.path == "/slow-headers"
+                try:
+                    if headers_only:
+                        self.connection.sendall(b"HTTP/1.1 200 OK\r\nX-Slow: ")
+                    else:
+                        self.connection.sendall(
+                            b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n"
+                            b"Content-Length: 20\r\nConnection: close\r\n\r\n"
+                        )
+                    for _ in range(20):
+                        time.sleep(0.10)
+                        self.connection.sendall(b"x")
+                    if headers_only:
+                        self.connection.sendall(b"\r\nContent-Length: 0\r\n\r\n")
+                except (ConnectionError, ssl.SSLEOFError):
+                    disconnected = slow_headers_disconnected if headers_only else slow_body_disconnected
+                    disconnected.set()
+                return
+
+            if self.path == "/wait-for-headers":
+                if release_http_headers.wait(timeout=4):
+                    self.connection.settimeout(1)
+                    try:
+                        if not self.connection.recv(1):
+                            client_socket_closed.set()
+                    except ConnectionError:
+                        client_socket_closed.set()
+                return
 
             if disclosure_mode["enabled"]:
                 path = self.path.split("?", 1)[0]
@@ -1397,6 +1456,7 @@ Sydvx0FeNWmqPBhmlaj0SqH0
         assert integrated_status == 302
         assert integrated_headers["Location"] == "https://redirect.example/destination"
         assert integrated_error is None
+        assert integrated_tls_metadata["verified"] is True
         assert socket_observation["requested_address"] == (
             "127.0.0.1",
             443,
@@ -1577,7 +1637,152 @@ Sydvx0FeNWmqPBhmlaj0SqH0
         assert requests_seen["count"] == 42
         error_mode["enabled"] = False
 
+        from security_scanner.report import scan_target
+
+        timeout_url = "https://localhost/wait-for-headers"
+        timeout_target = (scanner_module.urlparse(timeout_url), "localhost", ["127.0.0.1"])
+        parse_target = scanner_module._parse_target_url
+        monkeypatch.setattr(
+            scanner_module,
+            "_parse_target_url",
+            lambda value: (timeout_target[:2], None) if value == timeout_url else parse_target(value),
+        )
+        timeout_report = scan_target(
+            timeout_url,
+            resolved_target=timeout_target,
+            include_expanded_checks=True,
+            deadline=time.monotonic() + 1,
+        )
+        timeout_finding = next(
+            item for item in timeout_report["findings"] if item["check_id"] == "https_connection"
+        )
+        assert timeout_report["http_status"] is None
+        assert timeout_finding["status"] == "error"
+        assert timeout_finding["severity"] == "info"
+        assert timeout_finding["evidence"].endswith("timeout.")
+        assert "تم التحقق من شهادة TLS" in timeout_finding["explanation"]
+        assert requests_seen["count"] == 43
+        release_http_headers.set()
+        assert client_socket_closed.wait(timeout=2)
+
+        slow_url = "https://localhost/slow-headers"
+        slow_target = (scanner_module.urlparse(slow_url), "localhost", ["127.0.0.1"])
+        parse_timeout_target = scanner_module._parse_target_url
+        monkeypatch.setattr(
+            scanner_module,
+            "_parse_target_url",
+            lambda value: (slow_target[:2], None) if value == slow_url else parse_timeout_target(value),
+        )
+        started = time.monotonic()
+        slow_report = scan_target(slow_url, resolved_target=slow_target, deadline=started + 0.75)
+        elapsed = time.monotonic() - started
+        print(f"Slow TLS headers: 0.75-second budget, scanner returned after {elapsed:.3f} seconds")
+        assert slow_report["http_status"] is None
+        slow_finding = next(
+            item for item in slow_report["findings"] if item["check_id"] == "https_connection"
+        )
+        assert slow_finding["status"] == "error"
+        assert slow_finding["evidence"].endswith("timeout.")
+        assert "X-Slow" not in repr(slow_finding)
+        assert elapsed < 1.5, f"0.75-second deadline returned after {elapsed:.3f} seconds"
+        assert slow_headers_disconnected.wait(timeout=1)
+        assert requests_seen["count"] == 44
+
+        body_url = "https://localhost/slow-body"
+        body_target = (scanner_module.urlparse(body_url), "localhost", ["127.0.0.1"])
+        parse_slow_target = scanner_module._parse_target_url
+        monkeypatch.setattr(
+            scanner_module,
+            "_parse_target_url",
+            lambda value: (body_target[:2], None) if value == body_url else parse_slow_target(value),
+        )
+        body_metadata = {}
+        started = time.monotonic()
+        body_result = scanner_module._safe_get_response(
+            body_url, resolved_target=body_target, deadline=started + 0.75,
+            tls_metadata=body_metadata, disclosure_evidence_capture={},
+        )
+        elapsed = time.monotonic() - started
+        print(f"Slow TLS body: 0.75-second budget, scanner returned after {elapsed:.3f} seconds")
+        assert body_result == (None, {}, "timeout")
+        assert body_metadata["verified"] is True
+        assert elapsed < 1.5
+        assert slow_body_disconnected.wait(timeout=1)
+        assert requests_seen["count"] == 45
+
+        connected_sockets = []
+        real_connect = scanner_module._MetadataHTTPSConnection.connect
+
+        def observe_verified_socket(connection):
+            real_connect(connection)
+            assert connection.is_verified
+            connected_sockets.append(connection.sock)
+
+        monkeypatch.setattr(scanner_module._MetadataHTTPSConnection, "connect", observe_verified_socket)
+        parse_before_truncation = scanner_module._parse_target_url
+        truncated_targets = {
+            url: (scanner_module.urlparse(url), "localhost", ["127.0.0.1"])
+            for url in ("https://localhost/headers-eof", "https://localhost/header-line-eof")
+        }
+
+        def parse_truncated_target(url):
+            if url in truncated_targets:
+                return truncated_targets[url][:2], None
+            return parse_before_truncation(url)
+
+        monkeypatch.setattr(scanner_module, "_parse_target_url", parse_truncated_target)
+        outcomes = {}
+        for url, target in truncated_targets.items():
+            for use_deadline in (False, True):
+                deadline = time.monotonic() + 2 if use_deadline else None
+                report = scan_target(url, resolved_target=target, deadline=deadline)
+                finding = next(item for item in report["findings"] if item["check_id"] == "https_connection")
+                outcomes[(target[0].path, use_deadline)] = (
+                    report["http_status"], finding["status"], finding["evidence"].endswith("connection."),
+                )
+                assert "VAL01_PRIVATE_HEADER" not in repr(report["findings"])
+        print(f"Incomplete header outcomes (HTTP status, verdict, connection error): {outcomes}")
+        assert set(outcomes.values()) == {(None, "error", True)}
+        assert len(connected_sockets) == 4
+        assert all(sock.fileno() == -1 for sock in connected_sockets)
+        assert requests_seen["count"] == 49
+
+        parse_before_informational = scanner_module._parse_target_url
+
+        def parse_informational_target(url):
+            parsed = scanner_module.urlparse(url)
+            if parsed.hostname == "localhost" and parsed.path in informational_responses:
+                return (parsed, "localhost"), None
+            return parse_before_informational(url)
+
+        monkeypatch.setattr(scanner_module, "_parse_target_url", parse_informational_target)
+        outcomes = {}
+        for path in informational_responses:
+            url = f"https://localhost{path}"
+            target = (scanner_module.urlparse(url), "localhost", ["127.0.0.1"])
+            for use_deadline in (False, True):
+                deadline = time.monotonic() + 2 if use_deadline else None
+                report = scan_target(url, resolved_target=target, deadline=deadline)
+                findings = {item["check_id"]: item for item in report["findings"]}
+                connection_finding = findings["https_connection"]
+                outcomes[(path, use_deadline)] = (
+                    report["http_status"], connection_finding["status"],
+                    connection_finding["evidence"].endswith("connection."),
+                    findings["header_hsts"]["status"],
+                )
+
+        print(f"Informational response outcomes (HTTP, verdict, connection error, HSTS): {outcomes}")
+        for (path, _), outcome in outcomes.items():
+            if path.endswith("-final"):
+                assert outcome == (200, "passed", False, "warning")
+            else:
+                assert outcome == (None, "error", True, "not_verified")
+        assert len(connected_sockets) == 4 + 2 * len(informational_responses)
+        assert all(sock.fileno() == -1 for sock in connected_sockets)
+        assert requests_seen["count"] == 49 + 2 * len(informational_responses)
+
     finally:
+        release_http_headers.set()
         session.close()
         hostname_session.close()
         matching_session.close()
@@ -1713,6 +1918,14 @@ K6GLNhcbjHUoWFSCqcdxTRb9dk6WPSFJk84TdbtE2/KKY8Qpi5k=
         assert status is None
         assert headers == {}
         assert error == "tls"
+        assert Handler.requests_seen == 0
+        from security_scanner.report import scan_target
+
+        report = scan_target(url)
+        finding = next(item for item in report["findings"] if item["check_id"] == "https_connection")
+        assert report["http_status"] is None
+        assert finding["status"] == "warning"
+        assert finding["evidence"].endswith("tls.")
         assert Handler.requests_seen == 0
     finally:
         server.shutdown()
