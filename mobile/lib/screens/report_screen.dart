@@ -1,10 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:mobile/models/correlation.dart';
 import 'package:mobile/models/finding.dart';
 import 'package:mobile/models/scan_report.dart';
 
-class ReportScreen extends StatelessWidget {
+class ReportScreen extends StatefulWidget {
   final ScanReport report;
 
   const ReportScreen({super.key, required this.report});
@@ -12,6 +13,39 @@ class ReportScreen extends StatelessWidget {
   static const Color accent = Color(0xFF35C8FF);
   static const Color cardColor = Color(0xFF081A35);
   static const Color muted = Color(0xFFB7C9E4);
+
+  @override
+  State<ReportScreen> createState() => _ReportScreenState();
+}
+
+class _ReportScreenState extends State<ReportScreen> {
+  static const Color accent = ReportScreen.accent;
+  static const Color cardColor = ReportScreen.cardColor;
+  static const Color muted = ReportScreen.muted;
+
+  ScanReport get report => widget.report;
+
+  late final Map<Finding, GlobalKey> _findingKeys;
+
+  @override
+  void initState() {
+    super.initState();
+    _findingKeys = {
+      for (final finding in widget.report.findings) finding: GlobalKey(),
+    };
+  }
+
+  void _scrollToFinding(Finding finding) {
+    final targetContext = _findingKeys[finding]?.currentContext;
+    if (targetContext == null) return;
+
+    Scrollable.ensureVisible(
+      targetContext,
+      duration: const Duration(milliseconds: 550),
+      curve: Curves.easeInOutCubic,
+      alignment: 0.08,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,34 +60,47 @@ class ReportScreen extends StatelessWidget {
           centerTitle: true,
         ),
         body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(18),
-            children: [
-              _buildHeader(),
-              const SizedBox(height: 22),
-              const Text(
-                'ملخص الفحص',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeader(),
+                  const SizedBox(height: 22),
+                  const Text(
+                    'ملخص الفحص',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildSummary(),
+                  if (report.correlations.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    _buildCorrelationsSection(),
+                  ],
+                  const SizedBox(height: 24),
+                  if (report.findings.isNotEmpty) ...[
+                    _buildFindingIndex(),
+                    const SizedBox(height: 18),
+                  ],
+                  const Text(
+                    'تفاصيل نتائج الفحص',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  if (report.findings.isEmpty)
+                    _buildEmptyMessage()
+                  else
+                    ..._buildFindingSections(),
+                  if (report.limitations.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    _buildReportLimitations(),
+                  ],
+                  const SizedBox(height: 18),
+                  _buildNotice(),
+                ],
               ),
-              const SizedBox(height: 12),
-              _buildSummary(),
-              const SizedBox(height: 24),
-              const Text(
-                'تفاصيل نتائج الفحص',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-              if (report.findings.isEmpty)
-                _buildEmptyMessage()
-              else
-                ..._buildFindingSections(),
-              if (report.limitations.isNotEmpty) ...[
-                const SizedBox(height: 18),
-                _buildReportLimitations(),
-              ],
-              const SizedBox(height: 18),
-              _buildNotice(),
-            ],
+            ),
           ),
         ),
       ),
@@ -180,6 +227,222 @@ class ReportScreen extends StatelessWidget {
     );
   }
 
+  // الارتباطات الأمنية: سياق إضافي للنتائج وليس فحوصات جديدة.
+  Widget _buildCorrelationsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'الارتباطات الأمنية',
+          style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'سياق يجمع بين تحذيرات مستقلة، ولا يمثل ثغرات إضافية مؤكدة.',
+          style: TextStyle(color: muted, fontSize: 13),
+        ),
+        if (report.correlationRulesVersion.isNotEmpty) ...[
+          const SizedBox(height: 5),
+          Text(
+            'إصدار قواعد الارتباط: ${report.correlationRulesVersion}',
+            style: TextStyle(color: muted, fontSize: 11),
+          ),
+        ],
+        const SizedBox(height: 12),
+        ...report.correlations.map(_buildCorrelationCard),
+      ],
+    );
+  }
+
+  Widget _buildCorrelationCard(Correlation correlation) {
+    final color = _severityColor(correlation.severity);
+
+    const titles = <String, String>{
+      'cookie_defense_gaps': 'فجوات حماية ملفات تعريف الارتباط',
+      'public_diagnostics': 'كشف معلومات الخادم والأخطاء',
+      'tls_maintenance_gaps': 'مراجعة إعدادات TLS والشهادة',
+      'transport_policy_gaps': 'مراجعة سياسات النقل الآمن',
+      'public_resource_exposure': 'مراجعة الموارد العامة المكشوفة',
+      'email_policy_review': 'مراجعة سياسات البريد الإلكتروني',
+      'dom_cookie_review': 'مراجعة مؤشرات DOM وملفات الارتباط',
+    };
+
+    String levelLabel(String value) {
+      switch (value.toLowerCase()) {
+        case 'critical':
+          return 'حرج';
+        case 'high':
+          return 'مرتفع';
+        case 'medium':
+          return 'متوسط';
+        case 'low':
+          return 'منخفض';
+        case 'info':
+          return 'معلوماتي';
+        default:
+          return value;
+      }
+    }
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.55)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            titles[correlation.correlationId] ?? correlation.correlationId,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _CorrelationBadge(
+                label: 'الخطورة: ${levelLabel(correlation.severity)}',
+                color: color,
+              ),
+              _CorrelationBadge(
+                label: 'الثقة: ${levelLabel(correlation.confidence)}',
+                color: accent,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'التفسير',
+            style: TextStyle(fontWeight: FontWeight.bold, color: accent),
+          ),
+          const SizedBox(height: 5),
+          Text(correlation.explanation),
+          const SizedBox(height: 12),
+          const Text(
+            'التوصية',
+            style: TextStyle(fontWeight: FontWeight.bold, color: accent),
+          ),
+          const SizedBox(height: 5),
+          Text(correlation.recommendation),
+          if (correlation.contributingCheckIds.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            const Text(
+              'الفحوصات المساهمة',
+              style: TextStyle(fontWeight: FontWeight.bold, color: accent),
+            ),
+            const SizedBox(height: 7),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: correlation.contributingCheckIds.map((id) {
+                return Chip(
+                  label: Text(
+                    id,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                  backgroundColor: accent.withValues(alpha: 0.10),
+                  side: BorderSide(
+                    color: accent.withValues(alpha: 0.25),
+                  ),
+                  visualDensity: VisualDensity.compact,
+                );
+              }).toList(),
+            ),
+          ],
+          if (correlation.limitations.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            const Text(
+              'حدود الاستنتاج',
+              style: TextStyle(fontWeight: FontWeight.bold, color: muted),
+            ),
+            const SizedBox(height: 5),
+            ...correlation.limitations.map(
+              (item) => Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('•  '),
+                    Expanded(child: Text(item)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          if (correlation.ruleVersion.isNotEmpty) ...[
+            const SizedBox(height: 7),
+            Text(
+              'إصدار القاعدة: ${correlation.ruleVersion}',
+              style: TextStyle(color: muted, fontSize: 11),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFindingIndex() {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF29364C)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'قائمة الفحوصات',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'اضغط على اسم الفحص للانتقال مباشرة إلى نتيجته',
+            style: TextStyle(color: muted, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: report.findings.map((finding) {
+              final color = _severityColor(finding.severity);
+
+              return ActionChip(
+                backgroundColor: color.withValues(alpha: 0.15),
+                side: BorderSide(
+                  color: color.withValues(alpha: 0.65),
+                ),
+                label: Text(
+                  'انتقال: ${finding.title}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                  ),
+                ),
+                tooltip: finding.checkId,
+                onPressed: () => _scrollToFinding(finding),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
   // Display TLS and HTTP headers separately without changing Ahmad's cards.
   // Unknown and later-week checks always remain visible in another group.
   // Group only findings present in the API response; do not alter their status.
@@ -282,14 +545,18 @@ class ReportScreen extends StatelessWidget {
   // بطاقة نتيجة الفحص الواحدة
   Widget _buildFindingCard(Finding finding) {
     final color = _statusColor(finding.status);
-
+    final severityColor = _severityColor(finding.severity);
     return Container(
+      key: _findingKeys[finding],
       margin: const EdgeInsets.only(bottom: 13),
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: cardColor,
+        color: severityColor.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(17),
-        border: Border.all(color: const Color(0xFF29364C)),
+        border: Border.all(
+          color: severityColor.withValues(alpha: 0.85),
+          width: 1.5,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -596,7 +863,7 @@ class ReportScreen extends StatelessWidget {
     }
   }
 
-  // ترجمة حالة الفحص
+  // ترجمة حالة الفحص مع تمييز الثغرات المؤكدة.
   String _findingStatusLabel(Finding finding) {
     if (finding.status == 'warning' &&
         finding.findingType == 'vulnerability' &&
@@ -653,6 +920,23 @@ class ReportScreen extends StatelessWidget {
         return 'منخفضة';
       default:
         return confidence.isEmpty ? 'غير محدد' : confidence;
+    }
+  }
+
+  Color _severityColor(String severity) {
+    switch (severity.trim().toLowerCase()) {
+      case 'critical':
+        return const Color(0xFFFF5C6C);
+      case 'high':
+        return const Color(0xFFFF9F43);
+      case 'medium':
+        return const Color(0xFFFFD166);
+      case 'low':
+        return const Color(0xFF39D98A);
+      case 'info':
+        return const Color(0xFF55B8FF);
+      default:
+        return muted;
     }
   }
 
@@ -777,6 +1061,36 @@ class _SummaryCard extends StatelessWidget {
             style: const TextStyle(color: ReportScreen.muted, fontSize: 12),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CorrelationBadge extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _CorrelationBadge({
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
