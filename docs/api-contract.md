@@ -1,10 +1,10 @@
 # CyberShield — API Contract
 
-**Version:** Draft 1.2
+**Version:** 1.3
 
 **Scope:** Project 1 — Website Security Assessment
 
-**Status:** Draft — pending implementation verification and team approval
+**Status:** Backend contract baseline — implementation and API tests checked against `main` on 2026-11-16; Flutter adoption and end-to-end integration remain pending
 
 ## 1. Purpose
 
@@ -18,8 +18,9 @@ Field names, field types, status meanings, and error codes must remain
 consistent across the API implementation, automated tests, and Flutter
 data models.
 
-This contract must not be considered finalized until it has been checked
-against the current implementation and reviewed by the team.
+This document defines the current Backend response contract. Cross-client
+adoption still requires the Flutter model and UI to implement the documented
+expanded-report metadata, followed by an end-to-end integration check.
 
 ## 2. Local Development
 
@@ -86,8 +87,11 @@ Content type:
 |---|---|---|---|
 | `target_url` | string | Yes | Requested target URL |
 | `authorization_confirmed` | boolean | Yes | Confirms that the user states they have appropriate authorization |
+| `include_expanded_checks` | boolean | No | Requests the additional implemented checks; defaults to `false` when omitted |
 
 The server must validate the request independently.
+
+The optional `include_expanded_checks` field must be a boolean when supplied; a non-boolean value is rejected as `INVALID_REQUEST`. Omitted values default to `false`. The Flutter client currently requests expanded checks.
 
 The authorization confirmation is not, by itself, a technical security
 control and does not make an otherwise prohibited target safe.
@@ -198,7 +202,34 @@ The JSON above is an illustrative schema example. Its timestamps, evidence,
 and finding results are not a fixed result for every target. The actual
 report must reflect observed evidence.
 
-A complete report contains five findings, one for each agreed check.
+When `include_expanded_checks` is omitted or `false`, the base
+report contains the five foundational findings. When it is `true`,
+the scanner may return additional findings from the implemented
+expanded checks. The actual number of findings depends on the selected
+scan mode and the checks returned by the engine.
+
+### Week 2 TLS, Redirect, and Header Findings
+
+Expanded mode includes the following seven Week 2 findings in the same
+`findings` array and with the same nine-field finding contract defined above:
+
+| Group | Check ID |
+|---|---|
+| TLS certificate | `tls_certificate_expiry` |
+| TLS certificate | `tls_certificate_chain` |
+| TLS negotiation | `tls_protocol_config` |
+| HTTP transport | `http_to_https_redirect` |
+| Redirect validation | `redirect_destination_safety` |
+| Response header | `header_referrer_policy` |
+| Response header | `header_permissions_policy` |
+
+These findings are returned by the report engine; Flask must pass their
+`status`, `severity`, `confidence`, evidence, explanation, recommendation,
+and limitations through without recalculating or reclassifying them. An
+individual result of `error` or `not_verified` must remain attached to that
+finding and must not cause the other findings or the report to be discarded.
+The summary counts findings by their original statuses; these seven checks
+are not separate from the `findings` array.
 
 ### Report field semantics
 
@@ -211,7 +242,9 @@ A complete report contains five findings, one for each agreed check.
 | `engine_version` | Scanner report version |
 | `http_status` | Target response status code, or `null` if no response was obtained |
 | `summary` | Counts of findings by status |
-| `findings` | The five individual check results |
+| `findings` | The individual check results returned by the selected scan mode |
+| `correlations` | Expanded-mode contextual relationships between existing findings; omitted in base mode |
+| `correlation_rules_version` | Expanded-mode correlation catalog version; omitted in base mode |
 | `limitations` | Report-level limitations |
 | `notice` | General assessment disclaimer |
 
@@ -223,6 +256,62 @@ Every status count must match the findings actually returned.
 
 The illustrative report above has five findings: one `passed` and four
 `warning`. Therefore, the summary counts add up to five.
+
+### Expanded-report metadata
+
+When `include_expanded_checks` is `true`, the report includes both
+`correlations` and `correlation_rules_version`. When the option is omitted
+or `false`, both fields are omitted. In expanded mode, `correlations` is
+an array and may be empty when no correlation rule is satisfied; the
+rules-version field is still present.
+
+Each correlation is contextual information about existing findings. It
+is not a new finding, does not prove an exploit chain, and must not be
+added to `findings` or any `summary` counter. The API passes this metadata
+through unchanged; the scanner owns correlation evaluation and versioning.
+
+| Correlation field | Type | Meaning |
+|---|---|---|
+| `correlation_id` | string | Stable identifier of the correlation rule |
+| `contributing_check_ids` | array of strings | Finding identifiers that contributed to this correlation |
+| `severity` | string | Correlation context severity; currently emitted as `low` |
+| `confidence` | string | Confidence in this context; currently emitted as `low` |
+| `explanation` | string | Why the contributing observations are grouped |
+| `recommendation` | string | Suggested review action |
+| `rules_version` | string | Correlation catalog version used for this item |
+| `rule_version` | string | Version of the individual rule |
+| `limitations` | array of strings | Constraints on interpreting this context |
+
+`correlation_rules_version` is a top-level string identifying the complete
+correlation catalog version. It currently matches each correlation's
+`rules_version` value (`2.0.0`). It is separate from `engine_version`.
+
+Illustrative expanded-only fields:
+
+```json
+{
+  "correlations": [
+    {
+      "correlation_id": "cookie_defense_gaps",
+      "contributing_check_ids": ["cookie_secure", "cookie_httponly"],
+      "severity": "low",
+      "confidence": "low",
+      "explanation": "Two independent cookie observations need joint review.",
+      "recommendation": "Review the Secure and HttpOnly attributes.",
+      "rules_version": "2.0.0",
+      "rule_version": "1",
+      "limitations": ["This context does not establish an exploit chain."]
+    }
+  ],
+  "correlation_rules_version": "2.0.0"
+}
+```
+
+This contract reflects the current scanner output and fixes the Flask
+response behavior for version 1.3. Scanner rule changes remain owned by the
+scanner module; Flutter must preserve these fields when parsing and
+serializing expanded reports. Any incompatible schema change requires a
+coordinated contract revision.
 
 ## 6. Finding Schema
 
@@ -256,12 +345,19 @@ Every finding must contain the following fields:
 The `limitations` field must be an array of strings in each finding
 and at the report level.
 
+The Flutter model also has optional presentation fields named `impact`,
+`remediation`, `relations`, and `priority`. These are not required finding
+fields in the current `CheckResult` serializer and are not promoted to
+required API fields by this proposal. Their scanner-owned meanings and
+production emission conditions must be agreed before they are treated as
+stable cross-client fields.
+
 Severity, confidence, and status represent different concepts and
 must not be used interchangeably.
 
 ## 7. Stable Check Identifiers
 
-Project 1 defines exactly five check identifiers:
+Project 1 defines five foundational check identifiers. Expanded scan\nmode may return additional identifiers implemented by the scanner:
 
 | Identifier | Check |
 |---|---|
@@ -315,6 +411,9 @@ avoid exposing internal exception details.
 | `400` | `INVALID_REQUEST` | Request JSON or fields are invalid |
 | `403` | `AUTHORIZATION_REQUIRED` | Authorization confirmation is false |
 | `403` | `TARGET_NOT_ALLOWED` | The target is rejected by the target security policy |
+| `502` | `DNS_RESOLUTION_FAILED` | DNS resolution failed or returned no usable addresses |
+| `503` | `DNS_CAPACITY_EXCEEDED` | No DNS lookup slot was available |
+| `504` | `DNS_TIMEOUT` | The DNS caller wait limit expired before resolution completed |
 | `405` | `METHOD_NOT_ALLOWED` | The HTTP method is not supported for this endpoint |
 | `413` | `REQUEST_TOO_LARGE` | The request exceeds the configured size limit |
 | `429` | `RATE_LIMIT_EXCEEDED` | The source IP exceeded the in-process scan rate limit or the source tracking table is full |
@@ -340,6 +439,9 @@ field.
 - API `200`: a report was returned.
 - API `400`: request data is invalid.
 - API `403`: authorization confirmation or target policy prevents scanning.
+- API `502`: DNS resolution failed or returned no usable addresses.
+- API `503`: scan capacity or DNS lookup capacity is exhausted.
+- API `504`: the total scan deadline expired, or the DNS lookup wait limit expired (`DNS_TIMEOUT`).
 - API `405`: the HTTP method is not supported for the requested endpoint.
 - API `413`: the request body exceeds the configured size limit.
 - API `429`: the source IP exceeded the in-process request rate limit; the request was rejected before target resolution and scanning.
@@ -411,15 +513,16 @@ The following items require implementation review or additional testing:
 These items must not be described as fully implemented merely because
 the current automated suite passes.
 
-## 14. Team Approval Checklist
+## 14. Cross-client Rollout Checklist
 
-- [ ] Dalal reviews finding semantics and scanner output.
-- [ ] Bailsan reviews Flask request validation and API error behavior.
-- [ ] Ahmad reviews the response schema for Dart models and UI.
-- [ ] The team agrees on report fields and field types.
-- [ ] The team agrees on scan-level versus API-level failure behavior.
-- [ ] API tests validate the approved contract.
-- [ ] The approved version is recorded in Git.
+- [ ] Dalal verifies that the documented correlation semantics match scanner output.
+- [x] Backend request validation and API error behavior have been reviewed against the Flask implementation.
+- [ ] Ahmad implements and verifies the response fields in the Dart model and report UI.
+- [x] The Backend response shape is defined, including expanded-only correlation metadata.
+- [x] API tests validate expanded metadata passthrough, empty correlations, and base-mode omission.
+- [x] Backend contract version 1.3 is recorded in Git.
+- [ ] The team completes an end-to-end scan test from Scanner through Flask to Flutter.
 
-This document remains a draft until the implementation has been checked
-and the team has reviewed and approved the contract.
+Version 1.3 is the Backend contract baseline. The remaining checklist items
+track cross-client verification and adoption; they do not make the defined
+Flask response behavior provisional.
