@@ -707,10 +707,12 @@ def _collect_selected_response_headers(response, selected_names):
 
 
 
-def _read_bounded_identity_sample(response, limit):
+def _read_bounded_identity_sample(response, limit, *, deadline=None):
     """Read at most `limit` raw bytes, without decompression."""
     try:
         if response.headers.get("Content-Encoding", "identity").strip().lower() not in ("", "identity"):
+            return b"", False
+        if "Transfer-Encoding" in response.headers and "Content-Length" in response.headers:
             return b"", False
         stream = getattr(response.raw, "stream", None)
         if not callable(stream):
@@ -718,9 +720,13 @@ def _read_bounded_identity_sample(response, limit):
         sample = bytearray()
         exhausted = False
         while len(sample) < limit:
+            if deadline is not None and time.monotonic() >= deadline:
+                return b"", False
             amount = min(4096, limit - len(sample))
             got_chunk = False
             for chunk in stream(amt=amount, decode_content=False):
+                if deadline is not None and time.monotonic() >= deadline:
+                    return b"", False
                 got_chunk = True
                 if not isinstance(chunk, (bytes, bytearray)) or not chunk:
                     return bytes(sample), False
@@ -807,7 +813,7 @@ def _safe_disclosure_get(target, path, deadline=None, limit=4096, timeout_second
         result["media_type"] = media if media in allowed_media else ("unknown" if not media else "other")
         if response.status_code not in (200, 206):
             return result
-        result["sample"], result["complete"] = _read_bounded_identity_sample(response, limit)
+        result["sample"], result["complete"] = _read_bounded_identity_sample(response, limit, deadline=deadline)
         if response.status_code == 206:
             result["complete"] = False
         return result

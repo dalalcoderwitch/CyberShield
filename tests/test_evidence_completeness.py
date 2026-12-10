@@ -43,6 +43,26 @@ def test_oversized_chunk_cannot_qualify_at_declared_byte_limit():
     assert scanner._read_bounded_identity_sample(response, 4) == (b"abcd", False)
 
 
+def test_ambiguous_framing_prevents_body_read():
+    response = SimpleNamespace(headers={"Content-Length": "4", "Transfer-Encoding": "chunked"},
+                               raw=SimpleNamespace(stream=lambda **_: pytest.fail("unexpected read")))
+    assert scanner._read_bounded_identity_sample(response, 16) == (b"", False)
+
+
+def test_late_chunk_is_discarded_before_consuming_another_chunk():
+    now = 1.0
+    def stream(**_):
+        nonlocal now
+        yield b"first"
+        now = 2.0
+        yield b"late"
+        pytest.fail("unexpected read after deadline")
+
+    response = SimpleNamespace(headers={}, raw=SimpleNamespace(stream=stream))
+    with patch.object(scanner.time, "monotonic", side_effect=lambda: now):
+        assert scanner._read_bounded_identity_sample(response, 32, deadline=2) == (b"", False)
+
+
 @pytest.mark.parametrize(("status", "complete"), [(200, False), (206, True)])
 def test_partial_listing_sample_is_inconclusive(status, complete):
     target = (urlparse("https://fixture.invalid/"), "fixture.invalid", ["93.184.216.34"])
