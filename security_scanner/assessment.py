@@ -13,6 +13,7 @@ _REDIRECT_CHECKS = {"http_to_https_redirect", "redirect_destination_safety"}
 _REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 _COOKIE_CHECKS = {"cookie_secure", "cookie_httponly", "cookie_samesite"}
 _DNS_CHECKS = {"dns_spf", "dns_dmarc", "dnssec", "subdomain_takeover_indicators"}
+_REGISTERED_CHECK_IDS = frozenset(definition.check_id for definition in CHECK_DEFINITIONS)
 
 # Each scope is a product claim about the examined evidence only.
 _SCOPES = {
@@ -180,12 +181,33 @@ def _classify(
     return "inconclusive", None, "insufficient_evidence"
 
 
+def _selected_check_ids(check_ids):
+    if check_ids is None:
+        return _REGISTERED_CHECK_IDS
+    if not isinstance(check_ids, (list, tuple)):
+        raise TypeError("check_ids must be a list or tuple of strings")
+    if not check_ids:
+        raise ValueError("check_ids must not be empty")
+    if any(not isinstance(check_id, str) or not check_id for check_id in check_ids):
+        raise TypeError("each check ID must be a non-empty string")
+    selected = frozenset(check_ids)
+    unknown = selected - _REGISTERED_CHECK_IDS
+    if unknown:
+        raise ValueError("Unknown check IDs: " + ", ".join(sorted(unknown)))
+    return selected
+
+
 def build_assessment(
     findings, *, headers, http_status, response_error=None, probe_error=None,
     dns_error=None, cors_error=None, redirect_status=None, redirect_location_present=False,
-    public_file_results=(), verified_tls_observation=False,
+    public_file_results=(), verified_tls_observation=False, check_ids=None,
 ):
-    """Emit an opt-in assessment and keep transport state out of verdict counts."""
+    """Assess collected evidence for all checks or an explicit nonempty selection.
+
+    Duplicate selections collapse to one row. Results follow registry order and
+    summary counts describe the returned rows. This function performs no collection.
+    """
+    selected = _selected_check_ids(check_ids)
     by_id = {finding["check_id"]: finding for finding in findings}
     if len(by_id) != len(findings):
         raise ValueError("Duplicate findings cannot be classified")
@@ -196,6 +218,8 @@ def build_assessment(
     results = []
     for definition in CHECK_DEFINITIONS:
         check_id = definition.check_id
+        if check_id not in selected:
+            continue
         finding = by_id.get(check_id)
         state, verdict, reason = _classify(
             check_id, finding, headers, http_status, response_error, probe_error, dns_error, cors_error,
