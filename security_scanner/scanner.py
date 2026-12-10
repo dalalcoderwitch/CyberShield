@@ -522,7 +522,7 @@ def resolve_target(url: str, deadline=None):
     return target
 
 
-def _resolve_redirect_location_addresses(location: str, deadline=None):
+def _resolve_redirect_location_addresses(location: str, deadline=None, *, capture=None):
     """Collect bounded DNS answers for an absolute policy-shaped redirect.
 
     This helper never opens a connection to the destination. It intentionally
@@ -571,6 +571,8 @@ def _resolve_redirect_location_addresses(location: str, deadline=None):
         addresses, error = _resolve_dns_with_status(hostname)
     else:
         addresses, error = _resolve_dns_with_status(hostname, deadline=deadline)
+    if capture is not None and error is not None:
+        capture["error"] = error
     if error is not None or not addresses or len(addresses) > 32:
         return None
     results = []

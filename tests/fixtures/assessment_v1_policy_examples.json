@@ -1,0 +1,69 @@
+[
+  {
+    "check_id": "header_csp",
+    "status": "warning",
+    "headers": {
+      "Content-Security-Policy-Report-Only": "default-src 'none'"
+    },
+    "state": "completed",
+    "verdict": "SECURITY_MISCONFIGURATION",
+    "level": "CONFIRMED",
+    "reason": "csp_report_only"
+  },
+  {
+    "check_id": "header_permissions_policy",
+    "status": "warning",
+    "headers": {
+      "Permissions-Policy": "geolocation=()"
+    },
+    "state": "completed",
+    "verdict": "PASS",
+    "level": "CONFIRMED",
+    "reason": "geolocation_explicitly_disabled"
+  },
+  {
+    "check_id": "sensitive_file_exposure",
+    "status": "warning",
+    "headers": {},
+    "state": "completed",
+    "verdict": "VULNERABILITY",
+    "level": "POTENTIAL",
+    "reason": "potential_indicator_observed"
+  },
+  {
+    "check_id": "open_redirect",
+    "status": "warning",
+    "headers": {},
+    "state": "inconclusive",
+    "verdict": null,
+    "level": null,
+    "reason": "additional_policy_or_attribution_required"
+  },
+  {
+    "check_id": "cookie_secure",
+    "status": "skipped",
+    "headers": {},
+    "state": "not_applicable",
+    "verdict": null,
+    "level": null,
+    "reason": "observed_response_outside_check_scope"
+  },
+  {
+    "check_id": "header_hsts",
+    "status": "error",
+    "headers": {},
+    "state": "operational_failure",
+    "verdict": null,
+    "level": null,
+    "reason": "check_execution_failed"
+  },
+  {
+    "check_id": "dns_spf",
+    "status": null,
+    "headers": {},
+    "state": "not_run",
+    "verdict": null,
+    "level": null,
+    "reason": "check_not_requested"
+  }
+]

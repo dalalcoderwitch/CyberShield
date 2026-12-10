@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit, urljoin
 from uuid import uuid4
 
+from .assessment import build_assessment
 from .scanner import _safe_get_response, _safe_http_redirect_probe, _safe_cors_preflight, _resolve_redirect_location_addresses, _collect_disclosure_evidence, check_security_headers
 
 from .checks.correlation import CORRELATION_RULES_VERSION, safe_correlate_findings
@@ -249,12 +250,16 @@ def scan_target(
     include_expanded_checks: bool = False,
     include_active_reflection: bool = False,
     authorization_confirmed: bool = False,
+    *,
+    include_assessment_v1: bool = False,
 ) -> dict:
     """
     تنفيذ الفحوصات المحددة وإرجاع تقرير منظم.
 
     لا يعني اكتمال إنشاء التقرير أن جميع الفحوصات نجحت.
     """
+    if type(include_assessment_v1) is not bool:
+        raise TypeError("include_assessment_v1 must be a bool")
     if type(include_expanded_checks) is not bool:
         raise TypeError("include_expanded_checks must be a bool")
     if type(include_active_reflection) is not bool:
@@ -606,7 +611,12 @@ def scan_target(
                 destination = None
             if destination is not None:
                 http_probe["destination"] = destination
-                answers = _resolve_redirect_location_addresses(destination, deadline=deadline)
+                if include_assessment_v1:
+                    answers = _resolve_redirect_location_addresses(
+                        destination, deadline=deadline, capture=redirect_dns,
+                    )
+                else:
+                    answers = _resolve_redirect_location_addresses(destination, deadline=deadline)
                 if answers is not None:
                     redirect_dns["addresses"] = answers
         if error is None:
@@ -848,6 +858,13 @@ def scan_target(
         "summary": _summarize(findings),
         "findings": findings,
         "limitations": REPORT_LIMITATIONS,
+        **({"assessment_v1": build_assessment(
+            findings, headers=headers, http_status=status_code, response_error=error,
+            probe_error=http_probe.get("error"), dns_error=redirect_dns.get("error"),
+            cors_error=cors_evidence.get("error"), redirect_status=http_probe.get("status"),
+            redirect_location_present=bool(http_probe.get("location")),
+            public_file_results=disclosure_evidence.public_file_results if disclosure_evidence else (),
+        )} if include_assessment_v1 else {}),
         "notice": REPORT_NOTICE,
         **(
             {

@@ -377,6 +377,8 @@ def _parse_permissions_policy_dictionary(values):
 
     index = _skip_sf_ows(serialized, 0)
     members = {}
+    disabled_features = set()
+    duplicate_members = False
 
     while index < len(serialized):
         key, index = _read_sf_key(serialized, index)
@@ -405,7 +407,11 @@ def _parse_permissions_policy_dictionary(values):
         )
 
         # Duplicate Dictionary keys use the last complete member.
+        duplicate_members |= key in members
         members[key] = member
+        disabled_features.discard(key)
+        if item_kind == "inner_list" and not item_value:
+            disabled_features.add(key)
 
         index = _skip_sf_ows(serialized, index)
 
@@ -423,6 +429,8 @@ def _parse_permissions_policy_dictionary(values):
 
     return {
         "directive_count": len(members),
+        "disabled_features": frozenset(disabled_features),
+        "duplicate_members": duplicate_members,
         "wildcard": any(item["wildcard"] for item in members.values()),
         "explicit_sources": any(
             item["explicit_sources"] for item in members.values()
