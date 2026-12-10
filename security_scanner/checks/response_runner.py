@@ -53,6 +53,10 @@ _DISCLOSURE_EVALUATORS = tuple((check_id, DisclosureEvaluator) for check_id in (
     "server_information_disclosure", "error_information_disclosure",
     "public_security_files",
 ))
+_PASSIVE_EVALUATORS = (
+    ("xss_passive_indicators", PassiveIndicatorEvaluator),
+    ("sqli_passive_indicators", PassiveIndicatorEvaluator),
+)
 
 
 def evaluate_response_evidence_prototypes(
@@ -77,10 +81,7 @@ def evaluate_passive_evidence(evidence: EvidenceCollection):
     """Isolated passive checks sharing already collected observations."""
     if not isinstance(evidence, EvidenceCollection):
         raise TypeError("evidence must be an EvidenceCollection")
-    return _evaluate_response_group(evidence, (
-        ("xss_passive_indicators", PassiveIndicatorEvaluator),
-        ("sqli_passive_indicators", PassiveIndicatorEvaluator),
-    ))
+    return _evaluate_response_group(evidence, _PASSIVE_EVALUATORS)
 
 
 def evaluate_cache_evidence(evidence: EvidenceCollection):
@@ -88,6 +89,15 @@ def evaluate_cache_evidence(evidence: EvidenceCollection):
     if not isinstance(evidence, EvidenceCollection):
         raise TypeError("evidence must be an EvidenceCollection")
     return _evaluate_response_group(evidence, _WEEK4_RESPONSE_EVALUATORS)
+
+
+def evaluate_selected_response_policy(evidence: EvidenceCollection, check_ids):
+    """Run selected policy evaluators over the one collected response."""
+    evaluators = (
+        _RESPONSE_EVALUATORS + _TLS_EVALUATORS + _COOKIE_EVALUATORS + _WEEK4_RESPONSE_EVALUATORS
+        + _DISCLOSURE_EVALUATORS + _PASSIVE_EVALUATORS + _BLOCKED_REDIRECT_EVALUATORS + _ACCESS_EVALUATORS
+    )
+    return _evaluate_response_group(evidence, ((key, factory) for key, factory in evaluators if key in check_ids))
 
 
 def _evaluate_response_group(evidence, evaluator_group):

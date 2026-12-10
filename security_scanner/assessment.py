@@ -113,14 +113,17 @@ def _header_decision(check_id, headers):
 
 def _classify(
     check_id, finding, headers, http_status, response_error, probe_error, dns_error, cors_error,
-    redirect_status, redirect_location_present, public_file_results, verified_tls_observation,
+    redirect_status, redirect_location_present, public_file_results, verified_tls_observation, cors_probe_observed,
 ):
     if finding is None:
         return "not_run", None, "check_not_requested"
 
     independent_redirect = check_id in _REDIRECT_CHECKS and (redirect_status is not None or probe_error)
     independent_tls = check_id in _TLS_METADATA_CHECKS and verified_tls_observation
-    if check_id not in _DNS_CHECKS and not independent_redirect and not independent_tls and response_error is not None:
+    independent_cors = check_id == "cors_misconfiguration" and (cors_probe_observed or cors_error is not None)
+    independent_public = check_id == "public_security_files" and bool(public_file_results)
+    independent = independent_redirect or independent_tls or independent_cors or independent_public
+    if check_id not in _DNS_CHECKS and not independent and response_error is not None:
         if response_error in {"invalid", "not_allowed"}:
             return "not_run", None, "target_rejected"
         if response_error in _TRANSPORT_ERRORS:
@@ -200,7 +203,7 @@ def _selected_check_ids(check_ids):
 def build_assessment(
     findings, *, headers, http_status, response_error=None, probe_error=None,
     dns_error=None, cors_error=None, redirect_status=None, redirect_location_present=False,
-    public_file_results=(), verified_tls_observation=False, check_ids=None,
+    public_file_results=(), verified_tls_observation=False, cors_probe_observed=False, check_ids=None,
 ):
     """Assess collected evidence for all checks or an explicit nonempty selection.
 
@@ -223,7 +226,7 @@ def build_assessment(
         finding = by_id.get(check_id)
         state, verdict, reason = _classify(
             check_id, finding, headers, http_status, response_error, probe_error, dns_error, cors_error,
-            redirect_status, redirect_location_present, public_file_results, verified_tls_observation,
+            redirect_status, redirect_location_present, public_file_results, verified_tls_observation, cors_probe_observed,
         )
         level = "POTENTIAL" if verdict == "VULNERABILITY" else "CONFIRMED" if verdict else None
         state_counts[state] += 1

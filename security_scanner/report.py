@@ -1,24 +1,29 @@
 import time
+from dataclasses import replace
 from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit, urljoin
 from uuid import uuid4
 
-from .assessment import build_assessment
+from .assessment import _selected_check_ids, build_assessment
 from .scanner import _safe_get_response, _safe_http_redirect_probe, _safe_cors_preflight, _resolve_redirect_location_addresses, _collect_disclosure_evidence, check_security_headers
+from .scanner import _collect_public_security_files, _validate_resolved_target, resolve_target_with_status
 
 from .checks.correlation import CORRELATION_RULES_VERSION, safe_correlate_findings
 from .checks.context import CheckContext
+from .checks.disclosure_evidence import DisclosureEvidence
 from .checks.evidence import EvidenceCollection
 from .checks.response_runner import (
     evaluate_week3_evidence,
     evaluate_cache_evidence,
     evaluate_passive_evidence,
+    evaluate_selected_response_policy,
     evaluate_shared_week3_checks,
 )
 from .checks.dns_checks import evaluate_dmarc_domain, evaluate_spf_domain
 from .checks.dnssec_checks import evaluate_dnssec_domain
 from .checks.takeover_checks import evaluate_takeover_domain
 from .checks.result import CheckResult
+from .checks.registry import CHECK_DEFINITIONS
 
 
 ENGINE_VERSION = "1.0.0"
@@ -70,6 +75,21 @@ HEADER_CHECKS = [
         ),
     },
 ]
+
+_FOUNDATIONAL_CHECK_IDS = frozenset({"https_connection", *(item["check_id"] for item in HEADER_CHECKS)})
+_DNS_POLICY_CHECK_IDS = frozenset({"dns_spf", "dns_dmarc", "dnssec"})
+_TLS_POLICY_CHECK_IDS = frozenset({"tls_certificate_expiry", "tls_certificate_chain", "tls_protocol_config"})
+_COOKIE_POLICY_CHECK_IDS = frozenset({"cookie_secure", "cookie_httponly", "cookie_samesite", "cache_security"})
+_PASSIVE_BODY_CHECK_IDS = frozenset({"error_information_disclosure", "xss_passive_indicators", "sqli_passive_indicators"})
+_PASSIVE_DISCLOSURE_CHECK_IDS = _PASSIVE_BODY_CHECK_IDS | {"server_information_disclosure"}
+_REDIRECT_POLICY_CHECK_IDS = frozenset({"http_to_https_redirect", "redirect_destination_safety"})
+_INDEPENDENT_HTTPS_CHECK_IDS = frozenset({"cors_misconfiguration", "public_security_files"})
+_RESPONSE_POLICY_CHECK_IDS = _FOUNDATIONAL_CHECK_IDS | _TLS_POLICY_CHECK_IDS | _COOKIE_POLICY_CHECK_IDS | {
+    "header_referrer_policy", "header_permissions_policy", "open_redirect",
+} | _PASSIVE_DISCLOSURE_CHECK_IDS
+_SELECTABLE_CHECK_IDS = (
+    _RESPONSE_POLICY_CHECK_IDS | _DNS_POLICY_CHECK_IDS | _REDIRECT_POLICY_CHECK_IDS | _INDEPENDENT_HTTPS_CHECK_IDS
+)
 
 REPORT_LIMITATIONS = [
     "هذا الفحص أولي ولا يمثل اختبار اختراق شاملًا.",
@@ -243,6 +263,64 @@ def _build_optional_proofgraph(observation):
         return None
 
 
+def _collect_redirect_policy(target, deadline, http_probe, redirect_dns, *, resolve_destination, capture_dns_error):
+    if target is not None:
+        probe_error = _safe_http_redirect_probe(target, deadline=deadline, capture=http_probe)
+        if probe_error is not None:
+            http_probe["error"] = probe_error
+    if http_probe.get("status") not in (301, 302, 303, 307, 308) or not http_probe.get("location"):
+        return
+    try:
+        destination = urljoin(http_probe["request_url"], http_probe["location"])
+    except (TypeError, ValueError):
+        return
+    http_probe["destination"] = destination
+    if not resolve_destination:
+        return
+    if capture_dns_error:
+        answers = _resolve_redirect_location_addresses(destination, deadline=deadline, capture=redirect_dns)
+    else:
+        answers = _resolve_redirect_location_addresses(destination, deadline=deadline)
+    if answers is not None:
+        redirect_dns["addresses"] = answers
+
+
+def _selected_dns_policy_findings(selected_checks, target, target_error, deadline):
+    domain = target[1] if target is not None else None
+    for check_id, title, evaluator in (
+        ("dns_spf", "SPF policy", evaluate_spf_domain),
+        ("dns_dmarc", "DMARC policy", evaluate_dmarc_domain),
+        ("dnssec", "DNSSEC indicators", evaluate_dnssec_domain),
+    ):
+        if check_id not in selected_checks:
+            continue
+        if target_error in {"invalid", "not_allowed"}:
+            continue
+        try:
+            if target_error is None:
+                yield evaluator(domain, deadline=deadline).to_dict()
+                continue
+        except Exception:
+            pass
+        yield CheckResult(
+            check_id=check_id, title=title, status="error", severity="info", confidence="low",
+            evidence="DNS policy evidence could not be collected.",
+            explanation="The check has no security verdict.",
+            recommendation="Review target resolution and DNS availability, then retry.",
+        ).to_dict()
+
+
+def normalize_execution_selection(check_ids):
+    """Validate opt-in collector scope before any target resolution."""
+    if check_ids is None:
+        return None
+    selected_checks = _selected_check_ids(check_ids)
+    unsupported = selected_checks - _SELECTABLE_CHECK_IDS
+    if unsupported:
+        raise ValueError("Check IDs unavailable for selected collection: " + ", ".join(sorted(unsupported)))
+    return selected_checks
+
+
 def scan_target(
     target_url: str,
     resolved_target=None,
@@ -252,8 +330,11 @@ def scan_target(
     authorization_confirmed: bool = False,
     *,
     include_assessment_v1: bool = False,
+    check_ids: list[str] | tuple[str, ...] | None = None,
 ) -> dict:
     """
+    A nonempty check_ids sequence enables bounded, selected collection.
+
     تنفيذ الفحوصات المحددة وإرجاع تقرير منظم.
 
     لا يعني اكتمال إنشاء التقرير أن جميع الفحوصات نجحت.
@@ -266,6 +347,9 @@ def scan_target(
         raise TypeError("include_active_reflection must be a bool")
     if type(authorization_confirmed) is not bool:
         raise TypeError("authorization_confirmed must be a bool")
+    selected_checks = normalize_execution_selection(check_ids)
+    if selected_checks is not None and (include_expanded_checks or include_active_reflection):
+        raise ValueError("Selected collection cannot be combined with expanded checks or active reflection")
     if include_active_reflection and not include_expanded_checks:
         raise ValueError("Active reflection requires expanded checks")
     if include_active_reflection and not authorization_confirmed:
@@ -291,7 +375,36 @@ def scan_target(
 
     # يجب أن يبقى فحص الهدف داخل الماسح فعالًا،
     # حتى لو استُدعيت هذه الدالة مباشرةً خارج Flask.
-    if deadline is None:
+    selected_dns = (selected_checks or frozenset()) & _DNS_POLICY_CHECK_IDS
+    selected_redirect = (selected_checks or frozenset()) & _REDIRECT_POLICY_CHECK_IDS
+    selected_independent_https = (selected_checks or frozenset()) & _INDEPENDENT_HTTPS_CHECK_IDS
+    selected_target = selected_target_error = None
+    if selected_checks is not None:
+        primary_options = {}
+        if selected_dns or selected_redirect or selected_independent_https:
+            if resolved_target is None:
+                selected_target, selected_target_error = resolve_target_with_status(target_url, deadline=deadline)
+            else:
+                selected_target, selected_target_error = _validate_resolved_target(target_url, resolved_target)
+            resolved_target = selected_target
+        status_code, headers, error = None, {}, selected_target_error
+        if resolved_target is not None:
+            primary_options["resolved_target"] = resolved_target
+        if deadline is not None:
+            primary_options["deadline"] = deadline
+        if selected_checks & _TLS_POLICY_CHECK_IDS:
+            primary_options["tls_metadata"] = tls_metadata
+        if selected_checks & _COOKIE_POLICY_CHECK_IDS:
+            primary_options["cookie_evidence_capture"] = cookie_evidence
+        if "open_redirect" in selected_checks:
+            primary_options["access_evidence_capture"] = access_evidence
+        if selected_checks & _PASSIVE_DISCLOSURE_CHECK_IDS:
+            primary_options["validated_target_capture"] = validated_target
+            primary_options["disclosure_evidence_capture"] = disclosure_capture
+            primary_options["disclosure_body_sample"] = bool(selected_checks & _PASSIVE_BODY_CHECK_IDS)
+        if selected_target_error is None and selected_checks & _RESPONSE_POLICY_CHECK_IDS:
+            status_code, headers, error = _safe_get_response(target_url, **primary_options)
+    elif deadline is None:
         if resolved_target is None:
             if include_expanded_checks:
                 status_code, headers, error = _safe_get_response(
@@ -601,24 +714,10 @@ def scan_target(
                     )
                 except Exception:
                     disclosure_capture.clear()
-            http_probe_error = _safe_http_redirect_probe(target, deadline=deadline, capture=http_probe)
-            if http_probe_error is not None:
-                http_probe["error"] = http_probe_error
-        if http_probe.get("status") in (301, 302, 303, 307, 308) and http_probe.get("location"):
-            try:
-                destination = urljoin(http_probe["request_url"], http_probe["location"])
-            except (TypeError, ValueError):
-                destination = None
-            if destination is not None:
-                http_probe["destination"] = destination
-                if include_assessment_v1:
-                    answers = _resolve_redirect_location_addresses(
-                        destination, deadline=deadline, capture=redirect_dns,
-                    )
-                else:
-                    answers = _resolve_redirect_location_addresses(destination, deadline=deadline)
-                if answers is not None:
-                    redirect_dns["addresses"] = answers
+        _collect_redirect_policy(
+            target, deadline, http_probe, redirect_dns,
+            resolve_destination=True, capture_dns_error=include_assessment_v1,
+        )
         if error is None:
             expanded_results = evaluate_shared_week3_checks(
                 CheckContext(
@@ -851,6 +950,55 @@ def scan_target(
             result.to_dict() for result in expanded_results
         )
 
+    if selected_checks is not None:
+        if error is None and selected_checks & _PASSIVE_DISCLOSURE_CHECK_IDS:
+            try:
+                disclosure_evidence = _collect_disclosure_evidence(
+                    validated_target.get("target"), status_code, disclosure_capture,
+                    deadline=deadline, include_supplemental=False,
+                )
+            except Exception:
+                disclosure_capture.clear()
+        if selected_redirect:
+            _collect_redirect_policy(
+                selected_target, deadline, http_probe, redirect_dns,
+                resolve_destination="redirect_destination_safety" in selected_redirect,
+                capture_dns_error=include_assessment_v1,
+            )
+        if selected_target is not None and "cors_misconfiguration" in selected_independent_https:
+            cors_error = _safe_cors_preflight(selected_target, deadline=deadline, capture=cors_evidence)
+            if cors_error is not None:
+                cors_evidence["error"] = cors_error
+        if selected_target is not None and "public_security_files" in selected_independent_https:
+            public_results = _collect_public_security_files(selected_target, deadline=deadline)
+            disclosure_evidence = replace(disclosure_evidence or DisclosureEvidence(), public_file_results=public_results)
+        response_results = evaluate_selected_response_policy(
+            EvidenceCollection(
+                http_status=status_code if error is None else None,
+                _headers=headers if error is None else {},
+                tls_metadata=tls_metadata, tls_verified=tls_metadata.get("verified") is True,
+                cookie_evidence_available=cookie_evidence.get("available"),
+                cookie_observations=cookie_evidence.get("observations", ()),
+                disclosure_evidence=disclosure_evidence,
+                redirect_location_values=access_evidence.get("location_values", ()),
+                redirect_evidence_available=access_evidence.get("available"),
+                redirect_request_url=target_url if access_evidence.get("available") else None,
+                redirect_dns_answers=redirect_dns.get("addresses", ()),
+                http_probe_status=http_probe.get("status"), http_probe_error=http_probe.get("error"),
+                http_probe_location=http_probe.get("location"), http_probe_request_url=http_probe.get("request_url"),
+                redirect_destination_url=http_probe.get("destination"),
+                cors_probe_status=cors_evidence.get("status"), cors_probe_error=cors_evidence.get("error"),
+                cors_probe_available=cors_evidence.get("available"), cors_headers=cors_evidence.get("headers", {}),
+            ),
+            selected_checks,
+        )
+        findings.extend(result.to_dict() for result in response_results)
+        findings.extend(_selected_dns_policy_findings(
+            selected_dns, selected_target, selected_target_error, deadline,
+        ))
+        by_id = {finding["check_id"]: finding for finding in findings if finding["check_id"] in selected_checks}
+        findings = [by_id[definition.check_id] for definition in CHECK_DEFINITIONS if definition.check_id in by_id]
+
     return {
         "scan_id": scan_id,
         "status": "completed",
@@ -868,6 +1016,9 @@ def scan_target(
             redirect_location_present=bool(http_probe.get("location")),
             public_file_results=disclosure_evidence.public_file_results if disclosure_evidence else (),
             verified_tls_observation=tls_metadata.get("verified") is True,
+            **({
+                "check_ids": tuple(selected_checks), "cors_probe_observed": cors_evidence.get("status") is not None,
+            } if selected_checks is not None else {}),
         )} if include_assessment_v1 else {}),
         "notice": REPORT_NOTICE,
         **(

@@ -831,10 +831,41 @@ def _safe_disclosure_get(target, path, deadline=None, limit=4096, timeout_second
                 pass
 
 
-def _collect_disclosure_evidence(target, original_status, original_capture, deadline=None):
-    """Run the fixed 13-request Disclosure plan and retain sanitized categories."""
+def _record_disclosure_read(target, path, *, deadline, limit, timeout_seconds):
+    try:
+        return _safe_disclosure_get(target, path, deadline=deadline, limit=limit, timeout_seconds=timeout_seconds)
+    except Exception:
+        return {"status": None, "media_type": "unknown", "sample": b"", "complete": False,
+                "error": "internal", "attempted": False}
+
+
+def _public_security_results(read):
+    from .checks.disclosure_evidence import PUBLIC_SECURITY_PATHS
+
+    for index, path in enumerate(PUBLIC_SECURITY_PATHS):
+        item = read(path, timeout_seconds=3.0)
+        status = item["status"]
+        kind = "robots" if index == 2 else "security"
+        state = "not_found" if status in (404, 410) else (
+            "present" if status in (200, 206) and item["media_type"] == "text/plain" else "unknown"
+        )
+        yield status, kind, state, item["media_type"]
+
+
+def _collect_public_security_files(target, deadline=None):
+    if target is None:
+        return ()
+
+    def read(path, *, timeout_seconds):
+        return _record_disclosure_read(target, path, deadline=deadline, limit=4096, timeout_seconds=timeout_seconds)
+
+    return tuple(_public_security_results(read))
+
+
+def _collect_disclosure_evidence(target, original_status, original_capture, deadline=None, *, include_supplemental=True):
+    """Derive sanitized evidence, with the original bounded probe plan when enabled."""
     from .checks.disclosure_evidence import (
-        DIRECTORY_PATHS, PUBLIC_SECURITY_PATHS, SENSITIVE_PATHS, DisclosureEvidence,
+        DIRECTORY_PATHS, SENSITIVE_PATHS, DisclosureEvidence,
         classify_error_sample, classify_sensitive_sample, has_directory_index_marker,
         is_same_https_origin, is_source_map_json, local_asset_references,
         source_map_reference,
@@ -844,7 +875,6 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
     request_count = 0
     sensitive_results = []
     directory_results = []
-    public_results = []
     original_sample = original_capture.pop("sample", b"") if original_capture else b""
     original_complete = original_capture.pop("sample_complete", False) if original_capture else False
     original_media = original_capture.pop("media_type", "unknown") if original_capture else "unknown"
@@ -869,20 +899,26 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
         media_type=original_media,
         complete=original_complete,
     )
+    original_evidence = {
+        "server_headers_available": header_available,
+        "server_header_names": tuple(server_names),
+        "server_info_types": tuple(server_types),
+        "error_status": original_status if is_error else None,
+        "error_sample_complete": error_complete,
+        "error_patterns": tuple(error_patterns),
+        "passive_xss": passive_xss,
+        "input_surface": input_surface,
+    }
+    if not include_supplemental:
+        if original_capture is not None:
+            original_capture.clear()
+        return DisclosureEvidence(**original_evidence)
 
     def probe(path, limit=4096, timeout_seconds=2.0):
         nonlocal request_count
         if request_count >= 13:
             return {"status": None, "media_type": "unknown", "sample": b"", "complete": False, "error": "budget", "attempted": False}
-        try:
-            result = _safe_disclosure_get(
-                target, path, deadline=deadline, limit=limit,
-                timeout_seconds=timeout_seconds,
-            )
-        except Exception:
-            # Isolate one path failure; do not expose exception text or stop other checks.
-            result = {"status": None, "media_type": "unknown", "sample": b"", "complete": False,
-                      "error": "internal", "attempted": False}
+        result = _record_disclosure_read(target, path, deadline=deadline, limit=limit, timeout_seconds=timeout_seconds)
         request_count += int(result.get("attempted", False))
         return result
 
@@ -987,26 +1023,15 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
             state = "unknown"
         directory_results.append((status, state))
 
-    for index, path in enumerate(PUBLIC_SECURITY_PATHS):
-        item = probe(path, timeout_seconds=3.0)
-        status = item["status"]
-        kind = "robots" if index == 2 else "security"
-        state = "not_found" if status in (404, 410) else (
-            "present" if status in (200, 206) and item["media_type"] == "text/plain" else "unknown"
-        )
-        public_results.append((status, kind, state, item["media_type"]))
+    public_results = tuple(_public_security_results(probe))
 
     original_sample = b""
     if original_capture is not None:
         original_capture.clear()
     return DisclosureEvidence(
         sensitive_results=tuple(sensitive_results), source_map_state=source_state,
-        directory_results=tuple(directory_results), server_headers_available=header_available,
-        server_header_names=tuple(server_names), server_info_types=tuple(server_types),
-        error_status=original_status if is_error else None, error_sample_complete=error_complete,
-        error_patterns=tuple(error_patterns), public_file_results=tuple(public_results),
-        request_count=request_count, passive_xss=passive_xss,
-        input_surface=input_surface,
+        directory_results=tuple(directory_results), public_file_results=public_results,
+        request_count=request_count, **original_evidence,
     )
 
 
@@ -1108,6 +1133,8 @@ def _safe_get_response(
     cookie_evidence_capture: dict | None = None,
     access_evidence_capture: dict | None = None,
     disclosure_evidence_capture: dict | None = None,
+    *,
+    disclosure_body_sample: bool = True,
 ):
     """
     Send a single HTTPS request to an IP address that passed the target policy.
@@ -1243,7 +1270,10 @@ def _safe_get_response(
                 sample_limit = 20480
             else:
                 sample_limit = 0
-            sample, sample_complete = _read_bounded_identity_sample(response, sample_limit) if sample_limit else (b"", False)
+            sample, sample_complete = (
+                _read_bounded_identity_sample(response, sample_limit)
+                if disclosure_body_sample and sample_limit else (b"", False)
+            )
             if response.status_code == 206:
                 sample_complete = False
             disclosure_evidence_capture.update(
