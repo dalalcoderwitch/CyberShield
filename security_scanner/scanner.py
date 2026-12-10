@@ -722,19 +722,24 @@ def _read_bounded_identity_sample(response, limit):
             got_chunk = False
             for chunk in stream(amt=amount, decode_content=False):
                 got_chunk = True
-                if not isinstance(chunk, (bytes, bytearray)):
+                if not isinstance(chunk, (bytes, bytearray)) or not chunk:
                     return bytes(sample), False
-                sample.extend(chunk[:limit - len(sample)])
+                capacity = limit - len(sample)
+                sample.extend(chunk[:capacity])
+                if len(chunk) > capacity:
+                    return bytes(sample), False
                 if len(sample) >= limit:
                     break
             if not got_chunk:
                 exhausted = True
                 break
-        try:
-            length = int(response.headers.get("Content-Length"))
-        except (TypeError, ValueError):
-            length = None
-        complete = exhausted or (length is not None and length <= limit and len(sample) == length)
+        declared = response.headers.get("Content-Length")
+        if declared is None:
+            return bytes(sample), exhausted
+        length = declared.strip(" \t")
+        complete = length.isascii() and length.isdecimal() and (
+            length.lstrip("0") or "0"
+        ) == str(len(sample))
         return bytes(sample), complete
     except Exception:
         return b"", False
@@ -832,11 +837,17 @@ def _safe_disclosure_get(target, path, deadline=None, limit=4096, timeout_second
 
 
 def _record_disclosure_read(target, path, *, deadline, limit, timeout_seconds):
+    unavailable = {"status": None, "media_type": "unknown", "sample": b"", "complete": False,
+                   "error": "timeout", "attempted": False}
+    if deadline is not None and time.monotonic() >= deadline:
+        return unavailable
     try:
-        return _safe_disclosure_get(target, path, deadline=deadline, limit=limit, timeout_seconds=timeout_seconds)
+        observation = _safe_disclosure_get(target, path, deadline=deadline, limit=limit, timeout_seconds=timeout_seconds)
     except Exception:
-        return {"status": None, "media_type": "unknown", "sample": b"", "complete": False,
-                "error": "internal", "attempted": False}
+        return {**unavailable, "error": "internal"}
+    if deadline is not None and time.monotonic() >= deadline:
+        return {**unavailable, "attempted": observation.get("attempted", False)}
+    return observation
 
 
 def _public_security_results(read):
@@ -954,7 +965,7 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
 
 
 
-    if original_status is not None and 200 <= original_status < 300 and original_media == "text/html":
+    if original_status == 200 and original_complete is True and original_media == "text/html":
         raw_refs = local_asset_references(original_sample)
         html_map_ref = source_map_reference(original_sample)
         local_refs = []
@@ -965,9 +976,9 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
                 continue
             absolute = urljoin(base_url, ref)
             if urlsplit(absolute).path.lower().endswith((".js", ".css")):
-                local_refs.append(absolute)
+                local_refs.append(ref)
         if html_map_ref is not None:
-            if not is_same_https_origin(base_url, html_map_ref):
+            if "?" in html_map_ref.split("#", 1)[0] or not is_same_https_origin(base_url, html_map_ref):
                 source_state = "reference_only"
             elif request_count >= 13:
                 source_state = "reference_only"
@@ -981,21 +992,23 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
                     and is_source_map_json(html_map_item["sample"])
                 ) else "reference_only"
         elif not raw_refs:
-            source_state = "clear" if original_complete else "unknown"
+            source_state = "clear"
         elif not local_refs:
             source_state = "unknown"
         elif request_count >= 13:
             source_state = "unknown"
         else:
-            asset_url = local_refs[0]
+            asset_ref = local_refs[0]
+            asset_url = urljoin(base_url, asset_ref)
             asset_parts = urlsplit(asset_url)
             asset_path = asset_parts.path
-            asset = probe(asset_path) if not asset_parts.query else None
-            if asset is not None and asset["status"] in (200, 206) and asset["media_type"] in ("application/javascript", "text/javascript", "text/css"):
+            asset = probe(asset_path) if not asset_parts.query and "?" not in asset_ref.split("#", 1)[0] else None
+            if (asset is not None and asset["status"] == 200 and asset["complete"] is True
+                    and asset["media_type"] in ("application/javascript", "text/javascript", "text/css")):
                 map_ref = source_map_reference(asset["sample"])
                 if map_ref is None:
-                    source_state = "clear" if asset["complete"] and len(local_refs) == 1 and not disallowed_ref else "unknown"
-                elif not is_same_https_origin(asset_url, map_ref):
+                    source_state = "clear" if len(local_refs) == 1 and not disallowed_ref else "unknown"
+                elif "?" in map_ref.split("#", 1)[0] or not is_same_https_origin(asset_url, map_ref):
                     source_state = "reference_only"
                 elif request_count >= 13:
                     source_state = "reference_only"
@@ -1017,8 +1030,8 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
         status = item["status"]
         if status in (404, 410):
             state = "not_found"
-        elif status in (200, 206):
-            state = "listing" if has_directory_index_marker(item["sample"]) else ("not_listing" if item["complete"] else "unknown")
+        elif status == 200 and item.get("complete") is True:
+            state = "listing" if has_directory_index_marker(item["sample"]) else "not_listing"
         else:
             state = "unknown"
         directory_results.append((status, state))

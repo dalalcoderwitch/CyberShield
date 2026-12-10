@@ -52,8 +52,9 @@ class DisclosureEvaluator(CheckEvaluator):
     def _sensitive(self, data):
         from dataclasses import replace
         detected = [(index, marker) for index, (status, outcome, marker) in enumerate(data.sensitive_results, 1) if status == 200 and outcome == 'found' and (marker is not None)]
-        uncertain = sum((1 for status, outcome, marker in data.sensitive_results if outcome == 'unknown' or (outcome == 'found' and (status != 200 or marker is None))))
-        absent = sum((1 for _status, outcome, _marker in data.sensitive_results if outcome == 'not_found'))
+        absent = sum(status in (404, 410) and outcome == "not_found" and marker is None
+                     for status, outcome, marker in data.sensitive_results)
+        uncertain = len(data.sensitive_results) - len(detected) - absent
         if detected:
             indexes = ", ".join(str(index) for index, _ in detected)
             finding = self._result(
@@ -89,8 +90,11 @@ class DisclosureEvaluator(CheckEvaluator):
                             ("حُدّ HTML إلى 16 KiB وكل asset/خريطة إلى 4 KiB.",))
 
     def _directory_listing(self, data):
-        listings = sum(state == "listing" for _status, state in data.directory_results)
-        uncertain = sum(state == "unknown" for _status, state in data.directory_results)
+        listings = data.directory_results.count((200, "listing"))
+        negative = {(404, "not_found"), (410, "not_found"), (200, "not_listing")}
+        uncertain = len(data.directory_results) - listings - sum(
+            result in negative for result in data.directory_results
+        )
         if listings:
             return self._result("warning", "medium", "high",
                                 f"ظهرت علامة directory index موثوقة في {listings} من مسارين مختبرين.",
