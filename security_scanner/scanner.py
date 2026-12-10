@@ -879,7 +879,7 @@ def _collect_public_security_files(target, deadline=None):
     return tuple(_public_security_results(read))
 
 
-def _collect_disclosure_evidence(target, original_status, original_capture, deadline=None, *, include_supplemental=True):
+def _collect_disclosure_evidence(target, original_status, original_capture, deadline=None, *, include_supplemental=True, selected_check_ids=None):
     """Derive sanitized evidence, with the original bounded probe plan when enabled."""
     from .checks.disclosure_evidence import (
         DIRECTORY_PATHS, SENSITIVE_PATHS, DisclosureEvidence,
@@ -926,7 +926,16 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
         "passive_xss": passive_xss,
         "input_surface": input_surface,
     }
-    if not include_supplemental:
+    supplemental_ids = frozenset({
+        "sensitive_file_exposure",
+        "source_maps_exposure",
+        "directory_listing",
+        "public_security_files",
+    })
+    enabled = supplemental_ids if selected_check_ids is None else (
+        supplemental_ids & frozenset(selected_check_ids)
+    )
+    if not include_supplemental or not enabled:
         if original_capture is not None:
             original_capture.clear()
         return DisclosureEvidence(**original_evidence)
@@ -940,7 +949,7 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
         return result
 
 
-    for path in SENSITIVE_PATHS:
+    for path in (SENSITIVE_PATHS if "sensitive_file_exposure" in enabled else ()):
         item = probe(path)
         status = item["status"]
 
@@ -971,7 +980,7 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
 
 
 
-    if original_status == 200 and original_complete is True and original_media == "text/html":
+    if "source_maps_exposure" in enabled and original_status == 200 and original_complete is True and original_media == "text/html":
         raw_refs = local_asset_references(original_sample)
         html_map_ref = source_map_reference(original_sample)
         local_refs = []
@@ -1031,7 +1040,7 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
             else:
                 source_state = "unknown"
 
-    for path in DIRECTORY_PATHS:
+    for path in (DIRECTORY_PATHS if "directory_listing" in enabled else ()):
         item = probe(path)
         status = item["status"]
         if status in (404, 410):
@@ -1042,7 +1051,10 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
             state = "unknown"
         directory_results.append((status, state))
 
-    public_results = tuple(_public_security_results(probe))
+    public_results = (
+        tuple(_public_security_results(probe))
+        if "public_security_files" in enabled else ()
+    )
 
     original_sample = b""
     if original_capture is not None:

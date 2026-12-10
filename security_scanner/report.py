@@ -82,13 +82,22 @@ _TLS_POLICY_CHECK_IDS = frozenset({"tls_certificate_expiry", "tls_certificate_ch
 _COOKIE_POLICY_CHECK_IDS = frozenset({"cookie_secure", "cookie_httponly", "cookie_samesite", "cache_security"})
 _PASSIVE_BODY_CHECK_IDS = frozenset({"error_information_disclosure", "xss_passive_indicators", "sqli_passive_indicators"})
 _PASSIVE_DISCLOSURE_CHECK_IDS = _PASSIVE_BODY_CHECK_IDS | {"server_information_disclosure"}
+_SOURCE_MAP_CHECK_IDS = frozenset({"source_maps_exposure"})
 _REDIRECT_POLICY_CHECK_IDS = frozenset({"http_to_https_redirect", "redirect_destination_safety"})
-_INDEPENDENT_HTTPS_CHECK_IDS = frozenset({"cors_misconfiguration", "public_security_files"})
+_INDEPENDENT_DISCLOSURE_CHECK_IDS = frozenset({
+    "sensitive_file_exposure", "directory_listing",
+})
+_INDEPENDENT_HTTPS_CHECK_IDS = (
+    frozenset({"cors_misconfiguration", "public_security_files"})
+    | _INDEPENDENT_DISCLOSURE_CHECK_IDS
+)
 _RESPONSE_POLICY_CHECK_IDS = _FOUNDATIONAL_CHECK_IDS | _TLS_POLICY_CHECK_IDS | _COOKIE_POLICY_CHECK_IDS | {
     "header_referrer_policy", "header_permissions_policy", "open_redirect",
-} | _PASSIVE_DISCLOSURE_CHECK_IDS
+} | _PASSIVE_DISCLOSURE_CHECK_IDS | _SOURCE_MAP_CHECK_IDS
 _SELECTABLE_CHECK_IDS = (
-    _RESPONSE_POLICY_CHECK_IDS | _DNS_POLICY_CHECK_IDS | _REDIRECT_POLICY_CHECK_IDS | _INDEPENDENT_HTTPS_CHECK_IDS
+    _RESPONSE_POLICY_CHECK_IDS | _DNS_POLICY_CHECK_IDS
+    | _REDIRECT_POLICY_CHECK_IDS | _INDEPENDENT_HTTPS_CHECK_IDS
+    | {"subdomain_takeover_indicators"}
 )
 
 REPORT_LIMITATIONS = [
@@ -378,12 +387,19 @@ def scan_target(
     selected_dns = (selected_checks or frozenset()) & _DNS_POLICY_CHECK_IDS
     selected_redirect = (selected_checks or frozenset()) & _REDIRECT_POLICY_CHECK_IDS
     selected_independent_https = (selected_checks or frozenset()) & _INDEPENDENT_HTTPS_CHECK_IDS
+    selected_takeover = "subdomain_takeover_indicators" in (selected_checks or ())
+    takeover_capture = {}
     selected_target = selected_target_error = None
     if selected_checks is not None:
         primary_options = {}
-        if selected_dns or selected_redirect or selected_independent_https:
+        if selected_dns or selected_redirect or selected_independent_https or selected_takeover:
             if resolved_target is None:
-                selected_target, selected_target_error = resolve_target_with_status(target_url, deadline=deadline)
+                resolution_options = {"deadline": deadline}
+                if selected_takeover:
+                    resolution_options["diagnostic_capture"] = takeover_capture
+                selected_target, selected_target_error = resolve_target_with_status(
+                    target_url, **resolution_options
+                )
             else:
                 selected_target, selected_target_error = _validate_resolved_target(target_url, resolved_target)
             resolved_target = selected_target
@@ -398,10 +414,10 @@ def scan_target(
             primary_options["cookie_evidence_capture"] = cookie_evidence
         if "open_redirect" in selected_checks:
             primary_options["access_evidence_capture"] = access_evidence
-        if selected_checks & _PASSIVE_DISCLOSURE_CHECK_IDS:
+        if selected_checks & (_PASSIVE_DISCLOSURE_CHECK_IDS | _SOURCE_MAP_CHECK_IDS):
             primary_options["validated_target_capture"] = validated_target
             primary_options["disclosure_evidence_capture"] = disclosure_capture
-            primary_options["disclosure_body_sample"] = bool(selected_checks & _PASSIVE_BODY_CHECK_IDS)
+            primary_options["disclosure_body_sample"] = bool(selected_checks & (_PASSIVE_BODY_CHECK_IDS | _SOURCE_MAP_CHECK_IDS))
         if selected_target_error is None and selected_checks & _RESPONSE_POLICY_CHECK_IDS:
             status_code, headers, error = _safe_get_response(target_url, **primary_options)
     elif deadline is None:
@@ -951,14 +967,38 @@ def scan_target(
         )
 
     if selected_checks is not None:
-        if error is None and selected_checks & _PASSIVE_DISCLOSURE_CHECK_IDS:
+        disclosure_collection_started = False
+        if error is None and selected_checks & (_PASSIVE_DISCLOSURE_CHECK_IDS | _SOURCE_MAP_CHECK_IDS):
             try:
+                disclosure_collection_started = True
                 disclosure_evidence = _collect_disclosure_evidence(
                     validated_target.get("target"), status_code, disclosure_capture,
-                    deadline=deadline, include_supplemental=False,
+                    deadline=deadline,
+                    include_supplemental=bool(selected_checks & (
+                        _SOURCE_MAP_CHECK_IDS | _INDEPENDENT_DISCLOSURE_CHECK_IDS
+                    )),
+                    selected_check_ids=selected_checks & (
+                        _SOURCE_MAP_CHECK_IDS | _INDEPENDENT_DISCLOSURE_CHECK_IDS
+                    ),
                 )
             except Exception:
                 disclosure_capture.clear()
+        if (
+            selected_target is not None
+            and selected_checks & _INDEPENDENT_DISCLOSURE_CHECK_IDS
+            and disclosure_evidence is None
+            and not disclosure_collection_started
+        ):
+            try:
+                disclosure_evidence = _collect_disclosure_evidence(
+                    selected_target, None, {},
+                    deadline=deadline,
+                    selected_check_ids=(
+                        selected_checks & _INDEPENDENT_DISCLOSURE_CHECK_IDS
+                    ),
+                )
+            except Exception:
+                disclosure_evidence = None
         if selected_redirect:
             _collect_redirect_policy(
                 selected_target, deadline, http_probe, redirect_dns,
@@ -996,6 +1036,34 @@ def scan_target(
         findings.extend(_selected_dns_policy_findings(
             selected_dns, selected_target, selected_target_error, deadline,
         ))
+        if selected_takeover:
+            from .scanner import _diagnostic_hostname
+
+            takeover_domain = None
+            if selected_target is not None:
+                candidate = _diagnostic_hostname(target_url)
+                if candidate == selected_target[1]:
+                    takeover_domain = candidate
+            elif selected_target_error == "dns_error":
+                candidate = _diagnostic_hostname(target_url)
+                if candidate == takeover_capture.get("takeover_hostname"):
+                    takeover_domain = candidate
+
+            try:
+                takeover_result = evaluate_takeover_domain(
+                    takeover_domain, deadline=deadline,
+                )
+            except Exception:
+                takeover_result = CheckResult(
+                    check_id="subdomain_takeover_indicators",
+                    title="Passive subdomain takeover indicators",
+                    status="error", severity="info", confidence="low",
+                    evidence="Passive DNS evaluation could not be completed.",
+                    explanation="No takeover conclusion was inferred.",
+                    recommendation="Review DNS availability and retry.",
+                )
+            findings.append(takeover_result.to_dict())
+
         by_id = {finding["check_id"]: finding for finding in findings if finding["check_id"] in selected_checks}
         findings = [by_id[definition.check_id] for definition in CHECK_DEFINITIONS if definition.check_id in by_id]
 

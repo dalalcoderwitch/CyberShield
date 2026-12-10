@@ -37,7 +37,7 @@ REDIRECTS = ("http_to_https_redirect", "redirect_destination_safety")
 INDEPENDENT_HTTPS = ("cors_misconfiguration", "public_security_files")
 UNAVAILABLE = [
     definition.check_id for definition in CHECK_DEFINITIONS
-    if definition.check_id not in (*FOUNDATIONAL, *DNS, *CAPTURES, *PASSIVE, *REDIRECTS, *INDEPENDENT_HTTPS)
+    if definition.check_id not in (*FOUNDATIONAL, *DNS, *CAPTURES, *PASSIVE, *REDIRECTS, *INDEPENDENT_HTTPS, "source_maps_exposure", "sensitive_file_exposure", "directory_listing", "subdomain_takeover_indicators")
 ]
 DNS_REPLAY = [
     case for case, _, _ in load_inputs()
