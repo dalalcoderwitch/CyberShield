@@ -1,0 +1,19 @@
+[
+  {"id": "positive", "fields": ["max-age=31536000"]},
+  {"id": "minimum", "fields": ["max-age=1"]},
+  {"id": "quoted", "fields": ["max-age=\"3600\""]},
+  {"id": "quoted-pair", "fields": ["max-age=\"\\1\""]},
+  {"id": "case-order-ows", "fields": ["INCLUDESUBDOMAINS; MAX-AGE = 0001\t"]},
+  {"id": "quoted-extension", "fields": ["ext=\"a;b,c\"; max-age=1"]},
+  {"id": "unrelated-extension", "fields": ["max-age=1; preload"]},
+  {"id": "absent", "fields": []},
+  {"id": "zero", "fields": ["max-age=0"]},
+  {"id": "quoted-zero", "fields": ["max-age=\"000\""]},
+  {"id": "duplicate-age", "fields": ["max-age=1; MAX-AGE=2"]},
+  {"id": "subdomains-value", "fields": ["max-age=1; includeSubDomains=false"]},
+  {"id": "broken-extension", "fields": ["max-age=1; ext=\"unterminated"]},
+  {"id": "duplicate-extension", "fields": ["max-age=1; ext=a; EXT=b"]},
+  {"id": "delimiter-confusion", "fields": ["ext=\"foo; max-age=10; bar\""]},
+  {"id": "combined-not-single-field", "fields": ["max-age=1; includeSubDomains", "preload"]},
+  {"id": "operational-timeout", "fields": [], "transport_error": "timeout"}
+]

@@ -1,4 +1,5 @@
 import ipaddress
+import re
 import socket
 from contextlib import contextmanager
 from functools import partial
@@ -1476,6 +1477,40 @@ def check_https(url: str) -> dict:
     }
 
 
+_HSTS_TOKEN = r"[!#$%&'*+\-.^_`|~0-9A-Za-z]+"
+_HSTS_QUOTED = r'"(?:[\t !#-\[\]-~\x80-\xff]|\\[\t -~\x80-\xff])*"'
+_HSTS_DIRECTIVE = re.compile(
+    rf"[ \t]*(?:(?P<name>{_HSTS_TOKEN})"
+    rf"(?:[ \t]*=[ \t]*(?P<value>{_HSTS_TOKEN}|{_HSTS_QUOTED}))?[ \t]*)?(?:;|\Z)"
+)
+
+
+def _has_positive_hsts_max_age(field):
+    """Check the syntax of one STS field and require a positive lifetime."""
+    seen = set()
+    positive = False
+    offset = 0
+    while offset < len(field):
+        directive = _HSTS_DIRECTIVE.match(field, offset)
+        if directive is None:
+            return False
+        offset = directive.end()
+        name, value = directive.group("name", "value")
+        if name is None:
+            continue
+        name = name.lower()
+        if name in seen:
+            return False
+        seen.add(name)
+        if name == "includesubdomains" and value is not None:
+            return False
+        if name == "max-age" and value is not None:
+            if value.startswith('"'):
+                value = re.sub(r"\\(.)", r"\1", value[1:-1])
+            positive = value.isascii() and value.isdecimal() and bool(value.strip("0"))
+    return positive
+
+
 def check_security_headers(headers: dict) -> dict:
     """Check for security header presence and basic value validity."""
 
@@ -1508,22 +1543,7 @@ def check_security_headers(headers: dict) -> dict:
 
     # 1. Strict-Transport-Security (HSTS)
     hsts = normalized.get("strict-transport-security", "")
-    max_age_values = []
-
-    for directive in hsts.split(";"):
-        key, separator, value = directive.strip().partition("=")
-
-        if key.strip().lower() == "max-age":
-            max_age_values.append(value.strip() if separator else "")
-
-    hsts_ok = False
-
-    # Accept only one max-age directive, using ASCII digits and a positive value.
-    if len(max_age_values) == 1:
-        age_value = max_age_values[0]
-
-        if age_value.isascii() and age_value.isdecimal():
-            hsts_ok = any(character != "0" for character in age_value)
+    hsts_ok = _has_positive_hsts_max_age(hsts)
 
     results["HSTS"] = {
         "status": "passed" if hsts_ok else "warning",

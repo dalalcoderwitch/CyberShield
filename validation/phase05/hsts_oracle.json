@@ -1,0 +1,19 @@
+{
+  "positive": "PASS",
+  "minimum": "PASS",
+  "quoted": "PASS",
+  "quoted-pair": "PASS",
+  "case-order-ows": "PASS",
+  "quoted-extension": "PASS",
+  "unrelated-extension": "PASS",
+  "absent": "SECURITY_MISCONFIGURATION",
+  "zero": "SECURITY_MISCONFIGURATION",
+  "quoted-zero": "SECURITY_MISCONFIGURATION",
+  "duplicate-age": "SECURITY_MISCONFIGURATION",
+  "subdomains-value": "SECURITY_MISCONFIGURATION",
+  "broken-extension": "SECURITY_MISCONFIGURATION",
+  "duplicate-extension": "SECURITY_MISCONFIGURATION",
+  "delimiter-confusion": "SECURITY_MISCONFIGURATION",
+  "combined-not-single-field": "SECURITY_MISCONFIGURATION",
+  "operational-timeout": null
+}
