@@ -272,19 +272,54 @@ def is_same_https_origin(base_url: str, candidate: str) -> bool:
         return False
 
 
+def _unique_map_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate source-map field")
+        result[key] = value
+    return result
+
+
+def _source_map_shape(data, depth):
+    if depth > 8 or not isinstance(data, dict) or data.get("version") != 3:
+        return False
+    if "sections" not in data:
+        sources = data.get("sources")
+        mappings = data.get("mappings")
+        return (
+            isinstance(sources, list)
+            and all(value is None or isinstance(value, str) for value in sources)
+            and isinstance(mappings, str)
+            and re.fullmatch(r"[A-Za-z0-9+/;,]*", mappings) is not None
+        )
+
+    sections = data["sections"]
+    if not isinstance(sections, list) or not sections or "mappings" in data or "sources" in data:
+        return False
+    prior = (-1, -1)
+    for section in sections:
+        if not isinstance(section, dict) or not isinstance(section.get("offset"), dict):
+            return False
+        offset = section["offset"]
+        position = (offset.get("line"), offset.get("column"))
+        if any(type(value) is not int or value < 0 for value in position):
+            return False
+        if position <= prior or not _source_map_shape(section.get("map"), depth + 1):
+            return False
+        prior = position
+    return True
+
+
 def is_source_map_json(sample: bytes) -> bool:
+    """Recognize a bounded map structure without decoding mappings or source contents."""
     if not isinstance(sample, bytes) or len(sample) > 4096:
         return False
     try:
-        data = json.loads(sample.decode("utf-8"))
-    except (UnicodeError, ValueError, TypeError):
+        data = json.loads(sample.decode("utf-8"), object_pairs_hook=_unique_map_fields)
+    except (UnicodeError, ValueError, RecursionError):
         return False
-    return (
-        isinstance(data, dict)
-        and data.get("version") == 3
-        and ((isinstance(data.get("sources"), list) and isinstance(data.get("mappings"), str))
-             or isinstance(data.get("sections"), list))
-    )
+    return _source_map_shape(data, 0)
 
 
 def media_type(content_type: str | None) -> str:

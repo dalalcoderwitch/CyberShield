@@ -1,0 +1,139 @@
+[
+  {
+    "id": "HSTS-A",
+    "check": "header_hsts",
+    "headers": "Strict-Transport-Security: max-age=3600\r\n",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "HSTS-B",
+    "check": "header_hsts",
+    "headers": "Strict-Transport-Security: max-age=0\r\n",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "HSTS-X",
+    "check": "header_hsts",
+    "headers": "Strict-Transport-Security: max-age=none\r\n",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "XCTO-A",
+    "check": "header_x_content_type_options",
+    "headers": "X-Content-Type-Options: nosniff\r\n",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "XCTO-B",
+    "check": "header_x_content_type_options",
+    "headers": "Content-Type: text/html\r\n",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "XCTO-X",
+    "check": "header_x_content_type_options",
+    "headers": "X-Content-Type-Options: unknown\r\n",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "XFO-A",
+    "check": "header_x_frame_options",
+    "headers": "X-Frame-Options: DENY\r\n",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "XFO-B",
+    "check": "header_x_frame_options",
+    "headers": "Content-Type: text/html\r\n",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "XFO-X",
+    "check": "header_x_frame_options",
+    "headers": "X-Frame-Options: SAMEORIGIN\r\n",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "CSP-A",
+    "check": "header_csp",
+    "headers": "Content-Security-Policy: default-src 'none'\r\n",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "CSP-B",
+    "check": "header_csp",
+    "headers": "Content-Security-Policy-Report-Only: default-src 'none'\r\n",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "CSP-X",
+    "check": "header_csp",
+    "headers": "Content-Security-Policy: default-src 'none', = bad\r\n",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "HTTP-A",
+    "check": "https_connection",
+    "headers": "",
+    "status": 200,
+    "kind": "security"
+  },
+  {
+    "id": "HTTP-O",
+    "check": "https_connection",
+    "headers": "",
+    "status": null,
+    "kind": "security",
+    "transport_error": "timeout"
+  },
+  {
+    "id": "HSTS-O",
+    "check": "header_hsts",
+    "headers": "",
+    "status": null,
+    "kind": "security",
+    "transport_error": "timeout"
+  },
+  {
+    "id": "MAP-A",
+    "body": "{\"version\":3,\"sources\":[\"module.js\"],\"mappings\":\"AAAA\"}",
+    "kind": "source_map_shape",
+    "check": "source_maps_exposure"
+  },
+  {
+    "id": "MAP-B",
+    "body": "{\"version\":3,\"sections\":[{}]}",
+    "kind": "source_map_shape",
+    "check": "source_maps_exposure"
+  },
+  {
+    "id": "MAP-X",
+    "body": "{\"version\":3,\"sections\":[{\"offset\":{\"line\":0,\"column\":0},\"map\":{\"version\":3,\"sources\":[\"module.js\"],\"mappings\":\"AAAA\"}}]}",
+    "kind": "source_map_shape",
+    "check": "source_maps_exposure"
+  },
+  {
+    "id": "MAP-FP",
+    "body": "{\"version\":3,\"sources\":[{}],\"mappings\":\"AAAA\"}",
+    "kind": "source_map_shape",
+    "check": "source_maps_exposure"
+  },
+  {
+    "id": "MAP-I",
+    "body": "{\"version\":3,\"sources\":[\"module.js\"],",
+    "kind": "source_map_shape",
+    "check": "source_maps_exposure"
+  }
+]

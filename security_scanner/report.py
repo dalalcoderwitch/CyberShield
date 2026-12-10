@@ -627,7 +627,7 @@ def scan_target(
                     http_status=status_code,
                     response_headers=headers,
                     tls_metadata=tls_metadata,
-                    tls_verified=(error is None),
+                    tls_verified=tls_metadata.get("verified") is True if include_assessment_v1 else True,
                     redirect_dns_answers=redirect_dns.get("addresses", ()),
                     http_probe_status=http_probe.get("status"),
                     http_probe_error=http_probe.get("error"),
@@ -648,7 +648,10 @@ def scan_target(
             )
         else:
             expanded_results = evaluate_week3_evidence(
-                EvidenceCollection(http_status=None, tls_verified=False,
+                EvidenceCollection(
+                    http_status=None,
+                    tls_metadata=tls_metadata if include_assessment_v1 else {},
+                    tls_verified=include_assessment_v1 and tls_metadata.get("verified") is True,
                     redirect_dns_answers=redirect_dns.get("addresses", ()),
                     http_probe_status=http_probe.get("status"),
                     http_probe_error=http_probe.get("error"),
@@ -864,6 +867,7 @@ def scan_target(
             cors_error=cors_evidence.get("error"), redirect_status=http_probe.get("status"),
             redirect_location_present=bool(http_probe.get("location")),
             public_file_results=disclosure_evidence.public_file_results if disclosure_evidence else (),
+            verified_tls_observation=tls_metadata.get("verified") is True,
         )} if include_assessment_v1 else {}),
         "notice": REPORT_NOTICE,
         **(

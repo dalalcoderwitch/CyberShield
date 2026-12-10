@@ -937,9 +937,10 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
             else:
                 html_map_url = urljoin(base_url, html_map_ref)
                 html_map_parts = urlsplit(html_map_url)
-                html_map_item = probe(html_map_parts.path)
+                html_map_item = probe(html_map_parts.path) if not html_map_parts.query else None
                 source_state = "confirmed" if (
-                    html_map_item["status"] in (200, 206)
+                    html_map_item is not None and html_map_item["status"] == 200
+                    and html_map_item["complete"] is True
                     and is_source_map_json(html_map_item["sample"])
                 ) else "reference_only"
         elif not raw_refs:
@@ -952,8 +953,8 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
             asset_url = local_refs[0]
             asset_parts = urlsplit(asset_url)
             asset_path = asset_parts.path
-            asset = probe(asset_path)
-            if asset["status"] in (200, 206) and asset["media_type"] in ("application/javascript", "text/javascript", "text/css"):
+            asset = probe(asset_path) if not asset_parts.query else None
+            if asset is not None and asset["status"] in (200, 206) and asset["media_type"] in ("application/javascript", "text/javascript", "text/css"):
                 map_ref = source_map_reference(asset["sample"])
                 if map_ref is None:
                     source_state = "clear" if asset["complete"] and len(local_refs) == 1 and not disallowed_ref else "unknown"
@@ -965,8 +966,12 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
                     map_url = urljoin(asset_url, map_ref)
                     map_parts = urlsplit(map_url)
                     map_path = map_parts.path
-                    map_item = probe(map_path)
-                    source_state = "confirmed" if map_item["status"] in (200, 206) and is_source_map_json(map_item["sample"]) else "reference_only"
+                    map_item = probe(map_path) if not map_parts.query else None
+                    source_state = "confirmed" if (
+                        map_item is not None and map_item["status"] == 200
+                        and map_item["complete"] is True
+                        and is_source_map_json(map_item["sample"])
+                    ) else "reference_only"
             else:
                 source_state = "unknown"
 

@@ -8,6 +8,7 @@ from .checks.registry import CHECK_DEFINITIONS
 _VERDICTS = ("PASS", "SECURITY_MISCONFIGURATION", "VULNERABILITY")
 _STATES = ("completed", "inconclusive", "operational_failure", "not_applicable", "not_run")
 _TRANSPORT_ERRORS = {"timeout", "connection", "dns_timeout", "dns_error", "dns_capacity", "internal"}
+_TLS_METADATA_CHECKS = {"tls_certificate_expiry", "tls_certificate_chain", "tls_protocol_config"}
 _REDIRECT_CHECKS = {"http_to_https_redirect", "redirect_destination_safety"}
 _REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 _COOKIE_CHECKS = {"cookie_secure", "cookie_httponly", "cookie_samesite"}
@@ -111,13 +112,14 @@ def _header_decision(check_id, headers):
 
 def _classify(
     check_id, finding, headers, http_status, response_error, probe_error, dns_error, cors_error,
-    redirect_status, redirect_location_present, public_file_results,
+    redirect_status, redirect_location_present, public_file_results, verified_tls_observation,
 ):
     if finding is None:
         return "not_run", None, "check_not_requested"
 
     independent_redirect = check_id in _REDIRECT_CHECKS and (redirect_status is not None or probe_error)
-    if check_id not in _DNS_CHECKS and not independent_redirect and response_error is not None:
+    independent_tls = check_id in _TLS_METADATA_CHECKS and verified_tls_observation
+    if check_id not in _DNS_CHECKS and not independent_redirect and not independent_tls and response_error is not None:
         if response_error in {"invalid", "not_allowed"}:
             return "not_run", None, "target_rejected"
         if response_error in _TRANSPORT_ERRORS:
@@ -175,7 +177,7 @@ def _classify(
 def build_assessment(
     findings, *, headers, http_status, response_error=None, probe_error=None,
     dns_error=None, cors_error=None, redirect_status=None, redirect_location_present=False,
-    public_file_results=(),
+    public_file_results=(), verified_tls_observation=False,
 ):
     """Emit an opt-in assessment and keep transport state out of verdict counts."""
     by_id = {finding["check_id"]: finding for finding in findings}
@@ -191,7 +193,7 @@ def build_assessment(
         finding = by_id.get(check_id)
         state, verdict, reason = _classify(
             check_id, finding, headers, http_status, response_error, probe_error, dns_error, cors_error,
-            redirect_status, redirect_location_present, public_file_results,
+            redirect_status, redirect_location_present, public_file_results, verified_tls_observation,
         )
         level = "POTENTIAL" if verdict == "VULNERABILITY" else "CONFIRMED" if verdict else None
         state_counts[state] += 1

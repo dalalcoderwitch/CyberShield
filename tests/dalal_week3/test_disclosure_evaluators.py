@@ -448,17 +448,24 @@ def test_probe_timeout_is_sanitized_and_closes_session(monkeypatch, caplog):
     assert "RAW_RESPONSE_SECRET" not in caplog.text
 
 
-def test_disclosure_collector_stays_within_exact_thirteen_path_budget(monkeypatch):
+@pytest.mark.parametrize(("map_status", "map_complete", "map_state"), [
+    (200, True, "confirmed"),
+    (200, False, "reference_only"),
+    (206, True, "reference_only"),
+])
+def test_disclosure_collector_stays_within_exact_thirteen_path_budget(
+    monkeypatch, map_status, map_complete, map_state,
+):
     seen = []
     bodies = {
         "/app.js": (200, b"//# sourceMappingURL=app.js.map\n", "application/javascript"),
-        "/app.js.map": (200, b'{"version":3,"sources":["secret.ts"],"mappings":"AAAA"}', "application/json"),
+        "/app.js.map": (map_status, b'{"version":3,"sources":["secret.ts"],"mappings":"AAAA"}', "application/json"),
     }
 
     def fake_probe(_target, path, **kwargs):
         seen.append((path, kwargs["limit"]))
         status, body, media = bodies.get(path, (404, b"", "unknown"))
-        return {"status": status, "sample": body, "complete": True,
+        return {"status": status, "sample": body, "complete": map_complete if path == "/app.js.map" else True,
                 "media_type": media, "attempted": True, "error": None}
 
     monkeypatch.setattr(scanner, "_safe_disclosure_get", fake_probe)
@@ -474,7 +481,7 @@ def test_disclosure_collector_stays_within_exact_thirteen_path_budget(monkeypatc
     assert seen[6:8] == [("/app.js", 4096), ("/app.js.map", 4096)]
     assert seen[8:10] == [(path, 4096) for path in DIRECTORY_PATHS]
     assert seen[10:] == [(path, 4096) for path in PUBLIC_SECURITY_PATHS]
-    assert evidence.source_map_state == "confirmed"
+    assert evidence.source_map_state == map_state
     assert "secret.ts" not in repr(evidence)
     assert capture == {}
 
@@ -803,16 +810,13 @@ def test_sensitive_file_detection_requires_sufficient_evidence(
     finding = results_for(evidence)["sensitive_file_exposure"]
     assert finding.status == expected_result
 
-def test_sensitive_exposure_classification_requires_valid_evidence():
-    confirmed = DisclosureEvidence(
-        sensitive_results=((200, "found", "dotenv"),),
-    )
-    finding = results_for(confirmed)["sensitive_file_exposure"]
-
+def test_sensitive_exposure_marker_is_potential_even_in_complete_response():
+    data = DisclosureEvidence(sensitive_results=((200, "found", "dotenv"),))
+    finding = results_for(data)["sensitive_file_exposure"]
     assert finding.status == "warning"
-    assert finding.finding_type == "vulnerability"
-    assert finding.verification == "confirmed"
-    assert "امنع الوصول العام" in finding.recommendation
+    assert finding.finding_type == "informational"
+    assert finding.verification == "potential"
+    assert finding.confidence == "low"
 
     partial = DisclosureEvidence(
         sensitive_results=((206, "found", "dotenv"),),
@@ -829,3 +833,18 @@ def test_sensitive_exposure_classification_requires_valid_evidence():
 
     assert incomplete_finding.status == "not_verified"
     assert incomplete_finding.finding_type != "vulnerability"
+
+@pytest.mark.parametrize(("sample", "expected"), [
+    (b'{"version":3,"sources":["module.js",null],"mappings":"AAAA;AACA"}', True),
+    (b'{"version":3,"sections":[{"offset":{"line":0,"column":0},'
+     b'"map":{"version":3,"sources":["module.js"],"mappings":"AAAA"}}]}', True),
+    (b'{"version":3,"sections":[{}]}', False),
+    (b'{"version":3,"sections":[]}', False),
+    (b'{"version":3,"sources":[{}],"mappings":"AAAA"}', False),
+    (b'{"version":3,"sources":["module.js"],"mappings":"invalid token"}', False),
+    (b'{"version":3,"version":3,"sources":["module.js"],"mappings":"AAAA"}', False),
+    (b'{"version":3,"sections":[{"offset":{"line":true,"column":0},'
+     b'"map":{"version":3,"sources":["module.js"],"mappings":"AAAA"}}]}', False),
+])
+def test_source_map_shape_controls(sample, expected):
+    assert is_source_map_json(sample) is expected

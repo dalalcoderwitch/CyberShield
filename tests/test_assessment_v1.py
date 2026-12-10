@@ -159,3 +159,23 @@ def test_security_txt_uses_only_required_observations(observations, verdict):
         public_file_results=observations,
     )
     assert result(report, "public_security_files")["security_verdict"] == verdict
+
+
+@pytest.mark.parametrize(("http_status", "error", "verified", "expected"), [
+    (200, None, False, None),
+    (200, None, True, "PASS"),
+    (None, "timeout", True, "PASS"),
+])
+def test_tls_metadata_uses_transport_verification_independent_of_http(
+    monkeypatch, http_status, error, verified, expected,
+):
+    def response(_url, tls_metadata, **_kwargs):
+        tls_metadata.update(verified=verified, version="TLSv1.3", cipher="TLS_AES_128_GCM_SHA256")
+        return http_status, {}, error
+
+    monkeypatch.setattr("security_scanner.report._safe_get_response", response)
+    report = scan_target("https://fixture.invalid", include_expanded_checks=True, include_assessment_v1=True)
+    observed = result(report["assessment_v1"], "tls_protocol_config")
+    assert observed["security_verdict"] == expected
+    if error:
+        assert result(report["assessment_v1"], "https_connection")["assessment_state"] == "operational_failure"

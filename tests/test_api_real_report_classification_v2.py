@@ -12,7 +12,7 @@ from security_scanner.checks.disclosure_evidence import DisclosureEvidence
 @pytest.mark.parametrize(
     ("first_result", "expected_status", "expected_type"),
     [
-        ((200, "found", "dotenv"), "warning", "vulnerability"),
+        ((200, "found", "dotenv"), "warning", "informational"),
         ((200, "unknown", None), "not_verified", None),
     ],
 )
@@ -120,7 +120,8 @@ def test_real_report_classification_reaches_flask(
 
     if expected_type is not None:
         assert finding["finding_type"] == expected_type
-        assert finding["verification"] == "confirmed"
+        assert finding["verification"] == "potential"
+        assert report["summary"].get("vulnerability", 0) == 0
     else:
         assert "finding_type" not in finding
         assert "verification" not in finding

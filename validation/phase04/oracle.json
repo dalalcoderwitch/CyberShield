@@ -1,0 +1,145 @@
+{
+  "version": "manual-policy-oracle-v1",
+  "labels": {
+    "HSTS-A": {
+      "check": "header_hsts",
+      "kind": "security",
+      "label": "PASS",
+      "state": "completed",
+      "verification": "CONFIRMED"
+    },
+    "HSTS-B": {
+      "check": "header_hsts",
+      "kind": "security",
+      "label": "SECURITY_MISCONFIGURATION",
+      "state": "completed",
+      "verification": "CONFIRMED"
+    },
+    "HSTS-X": {
+      "check": "header_hsts",
+      "kind": "security",
+      "label": "SECURITY_MISCONFIGURATION",
+      "state": "completed",
+      "verification": "CONFIRMED"
+    },
+    "XCTO-A": {
+      "check": "header_x_content_type_options",
+      "kind": "security",
+      "label": "PASS",
+      "state": "completed",
+      "verification": "CONFIRMED"
+    },
+    "XCTO-B": {
+      "check": "header_x_content_type_options",
+      "kind": "security",
+      "label": "SECURITY_MISCONFIGURATION",
+      "state": "completed",
+      "verification": "CONFIRMED"
+    },
+    "XCTO-X": {
+      "check": "header_x_content_type_options",
+      "kind": "security",
+      "label": "SECURITY_MISCONFIGURATION",
+      "state": "completed",
+      "verification": "CONFIRMED"
+    },
+    "XFO-A": {
+      "check": "header_x_frame_options",
+      "kind": "security",
+      "label": "PASS",
+      "state": "completed",
+      "verification": "CONFIRMED"
+    },
+    "XFO-B": {
+      "check": "header_x_frame_options",
+      "kind": "security",
+      "label": "SECURITY_MISCONFIGURATION",
+      "state": "completed",
+      "verification": "CONFIRMED"
+    },
+    "XFO-X": {
+      "check": "header_x_frame_options",
+      "kind": "security",
+      "label": "PASS",
+      "state": "completed",
+      "verification": "CONFIRMED"
+    },
+    "CSP-A": {
+      "check": "header_csp",
+      "kind": "security",
+      "label": "PASS",
+      "state": "completed",
+      "verification": "CONFIRMED"
+    },
+    "CSP-B": {
+      "check": "header_csp",
+      "kind": "security",
+      "label": "SECURITY_MISCONFIGURATION",
+      "state": "completed",
+      "verification": "CONFIRMED"
+    },
+    "CSP-X": {
+      "check": "header_csp",
+      "kind": "security",
+      "label": null,
+      "state": "inconclusive",
+      "verification": null
+    },
+    "HTTP-A": {
+      "check": "https_connection",
+      "kind": "security",
+      "label": "PASS",
+      "state": "completed",
+      "verification": "CONFIRMED"
+    },
+    "HTTP-O": {
+      "check": "https_connection",
+      "kind": "security",
+      "label": null,
+      "state": "operational_failure",
+      "verification": null
+    },
+    "HSTS-O": {
+      "check": "header_hsts",
+      "kind": "security",
+      "label": null,
+      "state": "operational_failure",
+      "verification": null
+    },
+    "MAP-A": {
+      "check": "source_maps_exposure",
+      "kind": "source_map_shape",
+      "label": "SHAPE_RECOGNIZED",
+      "state": "completed",
+      "verification": null
+    },
+    "MAP-B": {
+      "check": "source_maps_exposure",
+      "kind": "source_map_shape",
+      "label": "SHAPE_REJECTED",
+      "state": "completed",
+      "verification": null
+    },
+    "MAP-X": {
+      "check": "source_maps_exposure",
+      "kind": "source_map_shape",
+      "label": "SHAPE_RECOGNIZED",
+      "state": "completed",
+      "verification": null
+    },
+    "MAP-FP": {
+      "check": "source_maps_exposure",
+      "kind": "source_map_shape",
+      "label": "SHAPE_REJECTED",
+      "state": "completed",
+      "verification": null
+    },
+    "MAP-I": {
+      "check": "source_maps_exposure",
+      "kind": "source_map_shape",
+      "label": "SHAPE_REJECTED",
+      "state": "completed",
+      "verification": null
+    }
+  }
+}
