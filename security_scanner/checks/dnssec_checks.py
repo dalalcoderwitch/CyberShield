@@ -311,11 +311,14 @@ class DNSSECCheckEvaluator:
         explanation,
         recommendation,
         limitations=(),
+        *,
+        verification=None,
     ):
         return CheckResult(
             check_id=self.definition.check_id,
             title="DNSSEC indicators",
             status=status,
+            verification=verification,
             severity=severity,
             confidence=confidence,
             evidence=evidence,
@@ -368,6 +371,7 @@ class DNSSECCheckEvaluator:
                 "The target is an IP address.",
                 "DNSSEC is evaluated for DNS names, not IP literals.",
                 "Use a valid hostname for this check.",
+                verification="not_applicable",
             )
 
         if state == "invalid_target":

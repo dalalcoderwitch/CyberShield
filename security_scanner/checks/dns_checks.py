@@ -22,6 +22,7 @@ _MAX_TXT_RECORD_BYTES = 4096
 _ALLOWED_QUERY_STATES = frozenset({
     "available",
     "no_spf",
+    "name_not_found",
     "timeout",
     "dns_error",
     "dns_capacity",
@@ -168,6 +169,8 @@ def collect_spf_evidence(domain, deadline=None):
         return SPFEvidence("timeout")
     except dns.resolver.NoAnswer:
         return SPFEvidence("no_spf")
+    except dns.resolver.NXDOMAIN:
+        return SPFEvidence("name_not_found")
     except dns.exception.DNSException:
         return SPFEvidence("dns_error")
     except Exception:
@@ -374,6 +377,8 @@ class SPFCheckEvaluator:
         explanation,
         recommendation,
         limitations=(),
+        *,
+        verification=None,
     ):
         return CheckResult(
             check_id=self.definition.check_id,
@@ -385,6 +390,7 @@ class SPFCheckEvaluator:
             explanation=explanation,
             recommendation=recommendation,
             limitations=tuple(limitations),
+            verification=verification,
         )
 
     def evaluate(self, evidence: SPFEvidence):
@@ -399,6 +405,7 @@ class SPFCheckEvaluator:
                 "الهدف عنوان IP وليس اسم نطاق.",
                 "فحص SPF مخصص لأسماء النطاقات وليس لعناوين IP المباشرة.",
                 "استخدمي اسم النطاق عند الحاجة إلى فحص سياسة SPF.",
+                verification="not_applicable",
             )
 
         if state == "invalid_target":
@@ -436,6 +443,14 @@ class SPFCheckEvaluator:
                 "تجاوزت إجابة TXT حدود القراءة المسموح بها.",
                 "لم تُحلل إجابة DNS كبيرة أو تتجاوز الحدود المحددة.",
                 "راجعي حجم سجلات TXT وإعدادات النطاق.",
+            )
+
+        if state == "name_not_found":
+            return self._result(
+                "not_verified", "info", "low",
+                "The resolver returned NXDOMAIN for the queried SPF name.",
+                "The negative name response does not establish a policy defect on an existing domain.",
+                "Verify that the intended domain exists and retry the direct TXT query.",
             )
 
         if state == "no_spf":
@@ -831,6 +846,7 @@ class DMARCCheckEvaluator:
     def _result(
         self, status, severity, confidence,
         evidence, explanation, recommendation, limitations=(),
+        *, verification=None,
     ):
         return CheckResult(
             check_id=self.definition.check_id,
@@ -842,6 +858,7 @@ class DMARCCheckEvaluator:
             explanation=explanation,
             recommendation=recommendation,
             limitations=tuple(limitations),
+            verification=verification,
         )
 
     @staticmethod
@@ -867,6 +884,7 @@ class DMARCCheckEvaluator:
                 'An IP target has no applicable DMARC domain policy.',
                 'DMARC applies to domain names.',
                 'Use an authorized domain name for this check.',
+                verification="not_applicable",
             )
 
         if state == "invalid_target":

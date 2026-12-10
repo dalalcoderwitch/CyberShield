@@ -123,6 +123,26 @@ def test_typed_certificate_rejection_and_dependent_checks_remain_distinct():
     assert result(report, "tls_certificate_expiry")["assessment_state"] == "inconclusive"
 
 
+def test_https_claim_needs_a_response_status():
+    assessment = build_assessment(
+        [finding("https_connection", "passed")], headers={}, http_status=None,
+    )
+    row = result(assessment, "https_connection")
+    assert (row["assessment_state"], row["security_verdict"], row["reason_code"]) == (
+        "inconclusive", None, "https_response_status_unavailable",
+    )
+
+
+def test_dns_unresolved_skip_and_explicit_nonapplicability_are_distinct():
+    results = [
+        {**finding("dns_spf", "skipped"), "verification": "not_applicable"},
+        finding("dns_dmarc", "skipped"),
+    ]
+    report = build_assessment(results, headers={}, http_status=None)
+    assert result(report, "dns_spf")["assessment_state"] == "not_applicable"
+    assert result(report, "dns_dmarc")["assessment_state"] == "inconclusive"
+
+
 def test_missing_redirect_location_and_observed_nonredirect_are_different():
     report = build_assessment(
         [finding("http_to_https_redirect", "warning"), finding("redirect_destination_safety", "not_verified")],

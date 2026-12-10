@@ -782,11 +782,22 @@ def test_cors_credentials_and_wildcard_do_not_claim_credentialed_access():
 @pytest.mark.parametrize("headers", [
     {},
     {"access-control-allow-origin": ("https://other.invalid",)},
-    {"access-control-allow-origin": ("https://cybershield.invalid",), "access-control-allow-methods": ("POST",), "access-control-allow-headers": ("x-cybershield-audit",)},
     {"access-control-allow-origin": ("https://cybershield.invalid",), "access-control-allow-methods": ("GET",), "access-control-allow-headers": ("x-other",)},
 ])
 def test_cors_denied_or_incomplete_preflight_does_not_claim_broad_access(headers):
     assert _access_result("cors_misconfiguration", cors_headers=headers).status == "passed"
+
+
+@pytest.mark.parametrize("methods", [(), ("POST",)])
+def test_cors_get_is_safelisted_for_custom_header_preflight(methods):
+    headers = {
+        "access-control-allow-origin": ("https://cybershield.invalid",),
+        "access-control-allow-headers": ("x-cybershield-audit",),
+    }
+    if methods:
+        headers["access-control-allow-methods"] = methods
+    result = _access_result("cors_misconfiguration", cors_headers=headers)
+    assert result.status == "warning"
 
 
 @pytest.mark.parametrize("headers", [
@@ -794,6 +805,8 @@ def test_cors_denied_or_incomplete_preflight_does_not_claim_broad_access(headers
     {"access-control-allow-origin": ("https://cybershield.invalid", "https://other.invalid")},
     {"access-control-allow-origin": ("https://cybershield.invalid, *",)},
     {"access-control-allow-origin": ("https://cybershield.invalid",), "access-control-allow-credentials": ("true", "false")},
+    {"access-control-allow-origin": ("*",), "access-control-allow-methods": ("GET POST",)},
+    {"access-control-allow-origin": ("*",), "access-control-allow-headers": ("x-cybershield-audit, x other",)},
 ])
 def test_cors_conflicting_or_invalid_multiple_values_are_not_verified(headers):
     assert _access_result("cors_misconfiguration", cors_headers=headers).status == "not_verified"
@@ -874,7 +887,7 @@ def test_open_redirect_skips_non_redirect_response_and_marks_missing_location():
     assert _access_result("open_redirect", http_status=200).status == "skipped"
     assert _access_result("open_redirect", http_status=304,
                           redirect_location_values=("https://outside.invalid",)).status == "skipped"
-    assert _access_result("open_redirect", http_status=302).status == "passed"
+    assert _access_result("open_redirect", http_status=302).status == "not_verified"
 
 def _redirect_policy_result(check_id, **probe_evidence):
     evidence = EvidenceCollection(

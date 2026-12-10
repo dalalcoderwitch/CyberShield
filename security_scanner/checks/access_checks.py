@@ -10,6 +10,7 @@ from .result import CheckResult
 
 _TEST_ORIGIN = "https://cybershield.invalid"
 _REDIRECT_STATUS_CODES = frozenset({300, 301, 302, 303, 305, 307, 308})
+_HTTP_TOKEN = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 
 
 class CORSConfigurationEvaluator(CheckEvaluator):
@@ -55,13 +56,14 @@ class CORSConfigurationEvaluator(CheckEvaluator):
         allowed_headers = self._tokens(headers.get("access-control-allow-headers", ()))
         if methods is None or allowed_headers is None:
             return self._not_verified("تعذر تحليل قيم الطرق أو الترويسات المسموحة.")
-        method_allowed = "get" in methods or "*" in methods
+        # This preflight covers a noncredentialed GET with a custom header.
+        # Fetch safelists GET even when Allow-Methods omits it.
         header_allowed = "x-cybershield-audit" in allowed_headers or "*" in allowed_headers
         vary_values = headers.get("vary", ())
         vary_tokens = {token.strip().lower() for value in vary_values for token in value.split(",") if token.strip()}
         varies_by_origin = "origin" in vary_tokens or "*" in vary_tokens
 
-        if accepts_test_origin and method_allowed and header_allowed:
+        if accepts_test_origin and header_allowed:
             if wildcard and credentials:
                 explanation = (
                     "ظهر Origin كـ wildcard مع credentials=true. المتصفحات ترفض استخدام wildcard "
@@ -77,13 +79,13 @@ class CORSConfigurationEvaluator(CheckEvaluator):
                 confidence = "high"
             return self._result(
                 "warning", "medium", confidence,
-                f"استجابة OPTIONS {status}: origin={'wildcard' if wildcard else 'test-origin'}؛ GET={'allowed' if method_allowed else 'not-allowed'}؛ requested-header={'allowed' if header_allowed else 'not-allowed'}؛ credentials={'true' if credentials else 'not-true'}؛ Vary-Origin={'yes' if varies_by_origin else 'no'}.",
+                f"استجابة OPTIONS {status}: origin={'wildcard' if wildcard else 'test-origin'}؛ GET=allowed؛ requested-header=allowed؛ credentials={'true' if credentials else 'not-true'}؛ Vary-Origin={'yes' if varies_by_origin else 'no'}.",
                 explanation,
                 ("أُرسل preflight واحد بلا بيانات اعتماد؛ لا يثبت ذلك قابلية استغلال أو سلوك كل المسارات.",),
             )
         return self._result(
             "passed", "info", "medium",
-            f"استجابة OPTIONS {status}: لم تسمح مجتمعةً بالأصل الاختباري والطريقة والترويسة المطلوبة؛ Vary-Origin={'yes' if varies_by_origin else 'no'}.",
+            f"استجابة OPTIONS {status}: لم تسمح مجتمعةً بالأصل الاختباري والترويسة المطلوبة؛ Vary-Origin={'yes' if varies_by_origin else 'no'}.",
             "لم يمنح هذا preflight المحدود إذناً كاملاً للطلب المحدد.",
             ("النتيجة لا تعمم على مسارات أو طرق أو ترويسات أخرى.",),
         )
@@ -94,7 +96,10 @@ class CORSConfigurationEvaluator(CheckEvaluator):
         for value in values:
             if not value or any(ord(c) < 32 and c != "\t" for c in value):
                 return None
-            result.update(token.strip().lower() for token in value.split(",") if token.strip())
+            tokens = [part.strip(" \t") for part in value.split(",")]
+            if any(token and not _HTTP_TOKEN.fullmatch(token) for token in tokens):
+                return None
+            result.update(token.lower() for token in tokens if token)
         return result
 
     def _not_verified(self, reason):
@@ -123,9 +128,7 @@ class OpenRedirectEvaluator(CheckEvaluator):
             return self._not_verified("تعذر جمع Location من حقول الاستجابة الخام متعددة القيم.")
         locations = evidence.redirect_location_values
         if not locations:
-            return self._result("passed", "info", "medium", f"استجابة التحويل {status} لا تتضمن Location.",
-                                "لم تُرصد وجهة يمكن أن تشير إلى تحويل مفتوح.",
-                                ("الحكم يخص استجابة الطلب الأصلي فقط.",))
+            return self._not_verified(f"استجابة التحويل {status} لا تتضمن Location لتقييم الوجهة.")
         if len(locations) != 1:
             return self._not_verified("تعددت قيم Location؛ لم تُختر وجهة واحدة للتقييم.")
         location = locations[0]

@@ -1,0 +1,1338 @@
+{
+  "tls_certificate_expiry/valid-beyond-renewal-window": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "tls_certificate_expiry/expires-at-reference-time": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "tls_certificate_expiry/exactly-thirty-days": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "tls_certificate_expiry/one-second-beyond-renewal-window": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "tls_certificate_expiry/not-yet-valid": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "tls_certificate_expiry/invalid-date-format": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "tls_certificate_expiry/unverified-socket": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "tls_certificate_expiry/https-response-timeout-after-verification": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "tls_certificate_chain/verified-export-present": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "tls_certificate_chain/verified-export-unavailable": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "tls_certificate_chain/unverified-chain-claim": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "tls_certificate_chain/untyped-chain-flag": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "tls_certificate_chain/missing-verified-metadata": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "tls_certificate_chain/handshake-succeeded-then-http-connection-failed": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "tls_protocol_config/tls13-aead": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "tls_protocol_config/tls12-ecdhe-aead": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "tls_protocol_config/deprecated-tls11": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "tls_protocol_config/static-rsa-tls12": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "tls_protocol_config/unknown-future-version": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "tls_protocol_config/missing-cipher": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "tls_protocol_config/unverified-negotiation": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "tls_protocol_config/impossible-tls12-suite-for-tls13": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "http_to_https_redirect/upgrade-default-port": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "http_to_https_redirect/upgrade-explicit-443": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "http_to_https_redirect/cleartext-destination": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "http_to_https_redirect/nonapproved-port": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "http_to_https_redirect/success-without-upgrade": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "http_to_https_redirect/missing-location": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "http_to_https_redirect/http-probe-timeout": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null
+  },
+  "http_to_https_redirect/independent-http-observation": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "redirect_destination_safety/all-global-ip": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "redirect_destination_safety/private-synthetic-address": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "redirect_destination_safety/mixed-ip-policy": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "redirect_destination_safety/ipv6-loopback": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "redirect_destination_safety/no-resolver-observation": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "redirect_destination_safety/resolution-failure": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null
+  },
+  "redirect_destination_safety/no-redirect": {
+    "label": null,
+    "state": "not_applicable",
+    "verification": null
+  },
+  "redirect_destination_safety/missing-location": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "header_referrer_policy/strict-origin": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_referrer_policy/unsafe-url": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_referrer_policy/absent": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_referrer_policy/last-recognized-restrictive": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_referrer_policy/last-recognized-permissive": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_referrer_policy/unknown-after-known": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_referrer_policy/unknown-only": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_referrer_policy/response-timeout": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null
+  },
+  "header_permissions_policy/geolocation-disabled": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_permissions_policy/geolocation-global": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_permissions_policy/only-unrelated-feature": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_permissions_policy/malformed-allowlist": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "header_permissions_policy/duplicate-conflicting-members": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "header_permissions_policy/absent": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_permissions_policy/self-geolocation": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_permissions_policy/reordered-independent-members": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cookie_secure/all-marked-secure": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cookie_secure/mixed-secure-flags": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cookie_secure/no-cookie": {
+    "label": null,
+    "state": "not_applicable",
+    "verification": null
+  },
+  "cookie_secure/collector-unavailable": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cookie_secure/httponly-not-a-substitute": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cookie_httponly/all-marked-httponly": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cookie_httponly/mixed-httponly-flags": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cookie_httponly/no-cookie": {
+    "label": null,
+    "state": "not_applicable",
+    "verification": null
+  },
+  "cookie_httponly/collector-unavailable": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cookie_httponly/secure-not-a-substitute": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cookie_samesite/strict-and-lax": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cookie_samesite/none-with-secure": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cookie_samesite/none-without-secure": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cookie_samesite/explicit-policy-missing": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cookie_samesite/invalid-token": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cookie_samesite/conflict-only": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cookie_samesite/no-cookie": {
+    "label": null,
+    "state": "not_applicable",
+    "verification": null
+  },
+  "cookie_samesite/collector-unavailable": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cors_misconfiguration/origin-not-allowed": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cors_misconfiguration/fixed-unrelated-origin": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cors_misconfiguration/duplicate-origins-ambiguous": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cors_misconfiguration/preflight-non-success": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cors_misconfiguration/preflight-timeout": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null
+  },
+  "cors_misconfiguration/public-wildcard-policy-context": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "cors_misconfiguration/wildcard-with-credentials-invalid-combination": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "open_redirect/relative-same-origin": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "passed"
+  },
+  "open_redirect/explicit-default-port-same-origin": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "passed"
+  },
+  "open_redirect/ordinary-cross-origin-navigation": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "open_redirect/same-host-different-scheme": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "open_redirect/multiple-location-fields": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "open_redirect/missing-location": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "open_redirect/nonredirect-response": {
+    "label": null,
+    "state": "not_applicable",
+    "verification": null,
+    "legacy": "skipped"
+  },
+  "open_redirect/missing-origin-evidence": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "sensitive_file_exposure/marker-alone-potential": {
+    "label": "VULNERABILITY",
+    "state": "completed",
+    "verification": "POTENTIAL"
+  },
+  "sensitive_file_exposure/all-six-explicitly-absent": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "sensitive_file_exposure/partial-http-response": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "sensitive_file_exposure/markerless-success-incomplete": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "sensitive_file_exposure/insufficient-negative-observations": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "sensitive_file_exposure/one-unknown-with-all-paths": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "source_maps_exposure/observed-publication-no-impact-attribution": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "source_maps_exposure/examined-asset-clear": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "source_maps_exposure/reference-without-retrieval": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "source_maps_exposure/unknown-publication": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "directory_listing/index-like-observation": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "directory_listing/known-negative-paths": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "directory_listing/partial-coverage": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "directory_listing/ambiguous-response": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "directory_listing/explicitly-unavailable": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "server_information_disclosure/versioned-banner": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "server_information_disclosure/absent-fields-complete": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "server_information_disclosure/abstract-label": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "server_information_disclosure/proxy-framing-with-protocol-version": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "server_information_disclosure/collector-unavailable": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "server_information_disclosure/irrelevant-synthetic-header": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "error_information_disclosure/trace-markers-no-policy-attribution": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "error_information_disclosure/generic-error": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "error_information_disclosure/incomplete-generic-error": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "error_information_disclosure/non-error-status": {
+    "label": null,
+    "state": "not_applicable",
+    "verification": null,
+    "legacy": "skipped"
+  },
+  "error_information_disclosure/collector-unavailable-on-error": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "public_security_files/text-response-in-scope": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "public_security_files/both-paths-missing": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "public_security_files/one-path-unknown": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "public_security_files/partial-content-not-presence": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "public_security_files/html-is-not-plain-text": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "public_security_files/robots-not-substitute": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "dns_spf/direct-deny-all": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "dns_spf/direct-pass-all": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "dns_spf/softfail": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "dns_spf/malformed-prefix": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "dns_spf/conflicting-records": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "dns_spf/no-direct-spf": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "dns_spf/timeout": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null
+  },
+  "dns_spf/servfail-equivalent": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null
+  },
+  "dns_dmarc/direct-reject": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "dns_dmarc/direct-quarantine": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "dns_dmarc/direct-monitor": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "dns_dmarc/invalid-p-tag": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "dns_dmarc/conflicting-records": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "dns_dmarc/missing-direct-discovery-unobserved": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "dns_dmarc/timeout": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null
+  },
+  "dns_dmarc/servfail-equivalent": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null
+  },
+  "dnssec/resolver-ad-with-key-and-signature": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "dnssec/keys-without-signature": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "dnssec/key-and-signature-without-ad": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "dnssec/no-dnskey": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "dnssec/inconsistent-response": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "dnssec/timeout": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null,
+    "legacy": "error"
+  },
+  "dnssec/servfail-equivalent": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null,
+    "legacy": "error"
+  },
+  "subdomain_takeover_indicators/dangling-cname-indicator": {
+    "label": "VULNERABILITY",
+    "state": "completed",
+    "verification": "POTENTIAL",
+    "legacy": "warning"
+  },
+  "subdomain_takeover_indicators/resolved-cname": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "subdomain_takeover_indicators/cname-without-address-data": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "subdomain_takeover_indicators/no-cname": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "subdomain_takeover_indicators/transport-timeout": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null,
+    "legacy": "error"
+  },
+  "subdomain_takeover_indicators/servfail-equivalent": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null,
+    "legacy": "error"
+  },
+  "cache_security/explicit-no-store": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "cache_security/explicit-shared-caching-unknown-sensitivity": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cache_security/private-response-unknown-effective-policy": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cache_security/conflicting-public-private": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cache_security/duplicate-freshness": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cache_security/no-store-with-must-understand": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cache_security/malformed-freshness": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cache_security/response-timeout": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null
+  },
+  "xss_passive_indicators/static-code-review-indicator": {
+    "label": "VULNERABILITY",
+    "state": "completed",
+    "verification": "POTENTIAL",
+    "legacy": "warning"
+  },
+  "xss_passive_indicators/safe-text-assignment": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "xss_passive_indicators/comment-decoy": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "xss_passive_indicators/incomplete-script-sample": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "xss_passive_indicators/non-html-media": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "xss_passive_indicators/no-sample": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "sqli_passive_indicators/database-error-signature-only": {
+    "label": "VULNERABILITY",
+    "state": "completed",
+    "verification": "POTENTIAL",
+    "legacy": "warning"
+  },
+  "sqli_passive_indicators/generic-error-without-signature": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "sqli_passive_indicators/documentation-decoy": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "sqli_passive_indicators/partial-error-response": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "sqli_passive_indicators/conflicting-response-attribution": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "sqli_passive_indicators/successful-response-without-error": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "cors_misconfiguration/safelisted-get-with-post-only-method-list": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "cors_misconfiguration/safelisted-get-without-allow-methods": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "cors_misconfiguration/different-custom-header-only": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "cors_misconfiguration/malformed-method-list": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "cors_misconfiguration/malformed-header-list": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "cors_misconfiguration/noncredentialed-allow-headers-wildcard": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "https_connection/verified-transport-and-http-503": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "https_connection/typed-certificate-verification-failure": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "https_connection/ssrf-policy-rejected": {
+    "label": null,
+    "state": "not_run",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "https_connection/response-without-http-status": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "header_csp/report-only-beside-enforcement": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "header_csp/only-unsupported-directive": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "header_csp/two-enforcing-fields": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "header_csp/unsupported-syntax-in-second-field": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "header_x_content_type_options/case-and-ows": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "header_x_content_type_options/contaminated-token": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "header_x_content_type_options/duplicates-conflict": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "header_x_frame_options/csp-context-does-not-change-xfo-field-scope": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "header_x_frame_options/mixed-case-deny": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "header_x_frame_options/obsolete-allow-from": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "header_x_frame_options/conflicting-separate-fields": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "header_referrer_policy/cross-field-unsupported-tail": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "header_referrer_policy/last-looser-across-repeated-fields": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "header_permissions_policy/separate-valid-members": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED"
+  },
+  "header_permissions_policy/separate-duplicate-geolocation": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null
+  },
+  "cookie_secure/expires-comma-preserves-separate-cookies": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "cookie_secure/case-insensitive-flag": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "cookie_httponly/separate-mixed-flags": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "cookie_httponly/case-insensitive-flag": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "cookie_samesite/secure-cross-site-case-insensitive": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "cookie_samesite/same-cookie-conflicting-attributes": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "cookie_samesite/no-attribute-with-expires-comma": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "open_redirect/repeated-location-fields": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "open_redirect/temporary-redirect-without-location": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "open_redirect/not-modified-is-not-navigation": {
+    "label": null,
+    "state": "not_applicable",
+    "verification": null,
+    "legacy": "skipped"
+  },
+  "open_redirect/ordinary-permanent-navigation": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "cache_security/no-store-in-separate-fields": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "cache_security/argument-for-no-store-invalid": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "tls_certificate_expiry/verified-metadata-after-https-timeout": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "tls_certificate_chain/absent-verification-with-captured-chain": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "tls_protocol_config/unsupported-negotiation-identifier": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "dns_spf/bare-record-neutral": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "dns_dmarc/ip-target-inapplicable": {
+    "label": null,
+    "state": "not_applicable",
+    "verification": null,
+    "legacy": "skipped"
+  },
+  "dns_spf/ip-target-inapplicable": {
+    "label": null,
+    "state": "not_applicable",
+    "verification": null,
+    "legacy": "skipped"
+  },
+  "dnssec/ip-target-inapplicable": {
+    "label": null,
+    "state": "not_applicable",
+    "verification": null,
+    "legacy": "skipped"
+  },
+  "subdomain_takeover_indicators/ip-target-inapplicable": {
+    "label": null,
+    "state": "not_applicable",
+    "verification": null,
+    "legacy": "skipped"
+  },
+  "http_to_https_redirect/integrated-relative-location-resolves-to-http": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "http_to_https_redirect/integrated-upgrade-after-original-timeout": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "redirect_destination_safety/integrated-destination-resolution-error": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "redirect_destination_safety/integrated-mixed-rebinding-defense-observation": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "cors_misconfiguration/integrated-credential-flag-on-fixed-origin": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "cors_misconfiguration/integrated-real-origin-header-missing": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "sensitive_file_exposure/integrated-one-marker-with-mixed-outcomes": {
+    "label": "VULNERABILITY",
+    "state": "completed",
+    "verification": "POTENTIAL",
+    "legacy": "warning"
+  },
+  "source_maps_exposure/integrated-reference-after-verified-transport": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "directory_listing/integrated-two-observations-with-one-truncated": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "server_information_disclosure/integrated-known-technology-without-version": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "warning"
+  },
+  "error_information_disclosure/integrated-complete-generic-404": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "public_security_files/integrated-canonical-text-with-lower-priority-unknown": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "xss_passive_indicators/integrated-static-review-query-selector": {
+    "label": "VULNERABILITY",
+    "state": "completed",
+    "verification": "POTENTIAL",
+    "legacy": "warning"
+  },
+  "sqli_passive_indicators/integrated-recognized-passive-sqlstate": {
+    "label": "VULNERABILITY",
+    "state": "completed",
+    "verification": "POTENTIAL",
+    "legacy": "warning"
+  },
+  "dns_spf/resolver-v1-segmented-txt": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "dns_spf/resolver-nxdomain-distinct-from-servfail": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "dns_spf/resolver-servfail-distinct-from-nxdomain": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null,
+    "legacy": "error"
+  },
+  "dns_spf/resolver-nodata": {
+    "label": "SECURITY_MISCONFIGURATION",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "warning"
+  },
+  "dns_dmarc/resolver-v1-segmented-txt": {
+    "label": "PASS",
+    "state": "completed",
+    "verification": "CONFIRMED",
+    "legacy": "passed"
+  },
+  "dns_dmarc/resolver-nxdomain-without-tree-walk": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "dns_dmarc/resolver-servfail": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null,
+    "legacy": "error"
+  },
+  "dnssec/resolver-ad-without-dnskey": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "dnssec/resolver-soa-timeout": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null,
+    "legacy": "error"
+  },
+  "dnssec/resolver-unrelated-soa": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "subdomain_takeover_indicators/resolver-attributed-cname-with-terminal-name-error": {
+    "label": "VULNERABILITY",
+    "state": "completed",
+    "verification": "POTENTIAL",
+    "legacy": "warning"
+  },
+  "subdomain_takeover_indicators/resolver-terminal-nodata-with-same-alias": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "subdomain_takeover_indicators/resolver-initial-nxdomain-without-alias": {
+    "label": null,
+    "state": "inconclusive",
+    "verification": null,
+    "legacy": "not_verified"
+  },
+  "subdomain_takeover_indicators/resolver-servfail": {
+    "label": null,
+    "state": "operational_failure",
+    "verification": null,
+    "legacy": "error"
+  }
+}

@@ -145,10 +145,16 @@ def _classify(
     if status == "error" or finding.get("finding_type") == "operational_error":
         return "operational_failure", None, "check_execution_failed"
     if status == "skipped":
-        if check_id in _COOKIE_CHECKS or check_id == "error_information_disclosure":
+        if check_id in _DNS_CHECKS and finding.get("verification") == "not_applicable":
+            return "not_applicable", None, "dns_check_requires_hostname"
+        if check_id in _COOKIE_CHECKS or check_id == "error_information_disclosure" or (
+            check_id == "open_redirect" and http_status is not None
+        ):
             return "not_applicable", None, "observed_response_outside_check_scope"
         return "inconclusive", None, "legacy_skip_reason_unresolved"
 
+    if check_id == "https_connection" and status == "passed" and http_status is None:
+        return "inconclusive", None, "https_response_status_unavailable"
     if check_id in {"header_csp", "header_permissions_policy"}:
         if http_status is None:
             return "inconclusive", None, "response_headers_unavailable"

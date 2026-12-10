@@ -222,6 +222,7 @@ def evaluate_takeover_evidence(evidence):
     return CheckResult(
         check_id="subdomain_takeover_indicators", title="Passive subdomain takeover indicators",
         status=status, severity=severity, confidence="low", evidence=observation,
+        verification="not_applicable" if state == "ip_target" else None,
         explanation="This is a passive DNS observation, never proven takeover or confirmed resource availability.",
         recommendation="Review the configured DNS alias and service ownership with the domain administrator.",
         limitations=(

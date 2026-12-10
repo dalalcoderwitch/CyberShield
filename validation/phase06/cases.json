@@ -1,0 +1,3853 @@
+[
+  {
+    "id": "tls_certificate_expiry/valid-beyond-renewal-window",
+    "check": "tls_certificate_expiry",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "not_before": "Dec  1 12:00:00 2026 GMT",
+        "not_after": "Feb  1 12:00:00 2027 GMT"
+      }
+    }
+  },
+  {
+    "id": "tls_certificate_expiry/expires-at-reference-time",
+    "check": "tls_certificate_expiry",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "not_before": "Dec  1 12:00:00 2026 GMT",
+        "not_after": "Dec 10 12:00:00 2026 GMT"
+      }
+    }
+  },
+  {
+    "id": "tls_certificate_expiry/exactly-thirty-days",
+    "check": "tls_certificate_expiry",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "not_before": "Dec  1 12:00:00 2026 GMT",
+        "not_after": "Jan  9 12:00:00 2027 GMT"
+      }
+    }
+  },
+  {
+    "id": "tls_certificate_expiry/one-second-beyond-renewal-window",
+    "check": "tls_certificate_expiry",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "not_before": "Dec  1 12:00:00 2026 GMT",
+        "not_after": "Jan  9 12:00:01 2027 GMT"
+      }
+    }
+  },
+  {
+    "id": "tls_certificate_expiry/not-yet-valid",
+    "check": "tls_certificate_expiry",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "not_before": "Dec 11 12:00:00 2026 GMT",
+        "not_after": "Feb  1 12:00:00 2027 GMT"
+      }
+    }
+  },
+  {
+    "id": "tls_certificate_expiry/invalid-date-format",
+    "check": "tls_certificate_expiry",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "not_before": "Dec  1 12:00:00 2026 GMT",
+        "not_after": "unparseable"
+      }
+    }
+  },
+  {
+    "id": "tls_certificate_expiry/unverified-socket",
+    "check": "tls_certificate_expiry",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": false,
+      "tls_metadata": {
+        "not_before": "Dec  1 12:00:00 2026 GMT",
+        "not_after": "Feb  1 12:00:00 2027 GMT"
+      }
+    }
+  },
+  {
+    "id": "tls_certificate_expiry/https-response-timeout-after-verification",
+    "check": "tls_certificate_expiry",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": null,
+      "tls_verified": true,
+      "tls_metadata": {
+        "not_before": "Dec  1 12:00:00 2026 GMT",
+        "not_after": "Feb  1 12:00:00 2027 GMT"
+      }
+    },
+    "assessment": {
+      "response_error": "timeout"
+    }
+  },
+  {
+    "id": "tls_certificate_chain/verified-export-present",
+    "check": "tls_certificate_chain",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "chain_available": true
+      }
+    }
+  },
+  {
+    "id": "tls_certificate_chain/verified-export-unavailable",
+    "check": "tls_certificate_chain",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "chain_available": false
+      }
+    }
+  },
+  {
+    "id": "tls_certificate_chain/unverified-chain-claim",
+    "check": "tls_certificate_chain",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": false,
+      "tls_metadata": {
+        "chain_available": true
+      }
+    }
+  },
+  {
+    "id": "tls_certificate_chain/untyped-chain-flag",
+    "check": "tls_certificate_chain",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "chain_available": "true"
+      }
+    }
+  },
+  {
+    "id": "tls_certificate_chain/missing-verified-metadata",
+    "check": "tls_certificate_chain",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {}
+    }
+  },
+  {
+    "id": "tls_certificate_chain/handshake-succeeded-then-http-connection-failed",
+    "check": "tls_certificate_chain",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": null,
+      "tls_verified": true,
+      "tls_metadata": {
+        "chain_available": true
+      }
+    },
+    "assessment": {
+      "response_error": "connection"
+    }
+  },
+  {
+    "id": "tls_protocol_config/tls13-aead",
+    "check": "tls_protocol_config",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "version": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256"
+      }
+    }
+  },
+  {
+    "id": "tls_protocol_config/tls12-ecdhe-aead",
+    "check": "tls_protocol_config",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "version": "TLSv1.2",
+        "cipher": "ECDHE-RSA-AES128-GCM-SHA256"
+      }
+    }
+  },
+  {
+    "id": "tls_protocol_config/deprecated-tls11",
+    "check": "tls_protocol_config",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "version": "TLSv1.1",
+        "cipher": "ECDHE-RSA-AES128-SHA"
+      }
+    }
+  },
+  {
+    "id": "tls_protocol_config/static-rsa-tls12",
+    "check": "tls_protocol_config",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "version": "TLSv1.2",
+        "cipher": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+      }
+    }
+  },
+  {
+    "id": "tls_protocol_config/unknown-future-version",
+    "check": "tls_protocol_config",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "version": "TLSv9",
+        "cipher": "UNKNOWN"
+      }
+    }
+  },
+  {
+    "id": "tls_protocol_config/missing-cipher",
+    "check": "tls_protocol_config",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "version": "TLSv1.3"
+      }
+    }
+  },
+  {
+    "id": "tls_protocol_config/unverified-negotiation",
+    "check": "tls_protocol_config",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": false,
+      "tls_metadata": {
+        "version": "TLSv1.3",
+        "cipher": "TLS_AES_128_GCM_SHA256"
+      }
+    }
+  },
+  {
+    "id": "tls_protocol_config/impossible-tls12-suite-for-tls13",
+    "check": "tls_protocol_config",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "tls_verified": true,
+      "tls_metadata": {
+        "version": "TLSv1.3",
+        "cipher": "ECDHE-RSA-AES128-GCM-SHA256"
+      }
+    }
+  },
+  {
+    "id": "http_to_https_redirect/upgrade-default-port",
+    "check": "http_to_https_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 308,
+      "http_probe_location": "https://fixture.invalid/",
+      "redirect_destination_url": "https://fixture.invalid/",
+      "redirect_dns_answers": []
+    }
+  },
+  {
+    "id": "http_to_https_redirect/upgrade-explicit-443",
+    "check": "http_to_https_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 308,
+      "http_probe_location": "https://fixture.invalid:443/",
+      "redirect_destination_url": "https://fixture.invalid:443/",
+      "redirect_dns_answers": []
+    }
+  },
+  {
+    "id": "http_to_https_redirect/cleartext-destination",
+    "check": "http_to_https_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 308,
+      "http_probe_location": "http://fixture.invalid/",
+      "redirect_destination_url": "http://fixture.invalid/",
+      "redirect_dns_answers": []
+    }
+  },
+  {
+    "id": "http_to_https_redirect/nonapproved-port",
+    "check": "http_to_https_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 308,
+      "http_probe_location": "https://fixture.invalid:444/",
+      "redirect_destination_url": "https://fixture.invalid:444/",
+      "redirect_dns_answers": []
+    }
+  },
+  {
+    "id": "http_to_https_redirect/success-without-upgrade",
+    "check": "http_to_https_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 200
+    }
+  },
+  {
+    "id": "http_to_https_redirect/missing-location",
+    "check": "http_to_https_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 301
+    }
+  },
+  {
+    "id": "http_to_https_redirect/http-probe-timeout",
+    "check": "http_to_https_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_error": "timeout"
+    }
+  },
+  {
+    "id": "http_to_https_redirect/independent-http-observation",
+    "check": "http_to_https_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": null,
+      "http_probe_status": 308,
+      "http_probe_location": "https://fixture.invalid/",
+      "redirect_destination_url": "https://fixture.invalid/",
+      "redirect_dns_answers": []
+    },
+    "assessment": {
+      "response_error": "timeout"
+    }
+  },
+  {
+    "id": "redirect_destination_safety/all-global-ip",
+    "check": "redirect_destination_safety",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 308,
+      "http_probe_location": "https://fixture.invalid/",
+      "redirect_destination_url": "https://fixture.invalid/",
+      "redirect_dns_answers": [
+        "1.1.1.1"
+      ]
+    }
+  },
+  {
+    "id": "redirect_destination_safety/private-synthetic-address",
+    "check": "redirect_destination_safety",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 308,
+      "http_probe_location": "https://fixture.invalid/",
+      "redirect_destination_url": "https://fixture.invalid/",
+      "redirect_dns_answers": [
+        "10.0.0.2"
+      ]
+    }
+  },
+  {
+    "id": "redirect_destination_safety/mixed-ip-policy",
+    "check": "redirect_destination_safety",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 308,
+      "http_probe_location": "https://fixture.invalid/",
+      "redirect_destination_url": "https://fixture.invalid/",
+      "redirect_dns_answers": [
+        "1.1.1.1",
+        "127.0.0.1"
+      ]
+    }
+  },
+  {
+    "id": "redirect_destination_safety/ipv6-loopback",
+    "check": "redirect_destination_safety",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 308,
+      "http_probe_location": "https://[::1]/",
+      "redirect_destination_url": "https://[::1]/",
+      "redirect_dns_answers": []
+    }
+  },
+  {
+    "id": "redirect_destination_safety/no-resolver-observation",
+    "check": "redirect_destination_safety",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 308,
+      "http_probe_location": "https://fixture.invalid/",
+      "redirect_destination_url": "https://fixture.invalid/",
+      "redirect_dns_answers": []
+    }
+  },
+  {
+    "id": "redirect_destination_safety/resolution-failure",
+    "check": "redirect_destination_safety",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 308,
+      "http_probe_location": "https://fixture.invalid/",
+      "redirect_destination_url": "https://fixture.invalid/",
+      "redirect_dns_answers": []
+    },
+    "assessment": {
+      "dns_error": "dns_timeout"
+    }
+  },
+  {
+    "id": "redirect_destination_safety/no-redirect",
+    "check": "redirect_destination_safety",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 204
+    }
+  },
+  {
+    "id": "redirect_destination_safety/missing-location",
+    "check": "redirect_destination_safety",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "http_probe_status": 302
+    }
+  },
+  {
+    "id": "header_referrer_policy/strict-origin",
+    "check": "header_referrer_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Referrer-Policy": "strict-origin"
+      }
+    }
+  },
+  {
+    "id": "header_referrer_policy/unsafe-url",
+    "check": "header_referrer_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Referrer-Policy": "unsafe-url"
+      }
+    }
+  },
+  {
+    "id": "header_referrer_policy/absent",
+    "check": "header_referrer_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {}
+    }
+  },
+  {
+    "id": "header_referrer_policy/last-recognized-restrictive",
+    "check": "header_referrer_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Referrer-Policy": [
+          "unsafe-url",
+          "no-referrer"
+        ]
+      }
+    }
+  },
+  {
+    "id": "header_referrer_policy/last-recognized-permissive",
+    "check": "header_referrer_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Referrer-Policy": [
+          "no-referrer",
+          "unsafe-url"
+        ]
+      }
+    }
+  },
+  {
+    "id": "header_referrer_policy/unknown-after-known",
+    "check": "header_referrer_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Referrer-Policy": "no-referrer, future-token"
+      }
+    }
+  },
+  {
+    "id": "header_referrer_policy/unknown-only",
+    "check": "header_referrer_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Referrer-Policy": "future-token"
+      }
+    }
+  },
+  {
+    "id": "header_referrer_policy/response-timeout",
+    "check": "header_referrer_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": null
+    },
+    "assessment": {
+      "response_error": "timeout"
+    }
+  },
+  {
+    "id": "header_permissions_policy/geolocation-disabled",
+    "check": "header_permissions_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Permissions-Policy": "geolocation=()"
+      }
+    }
+  },
+  {
+    "id": "header_permissions_policy/geolocation-global",
+    "check": "header_permissions_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Permissions-Policy": "geolocation=*"
+      }
+    }
+  },
+  {
+    "id": "header_permissions_policy/only-unrelated-feature",
+    "check": "header_permissions_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Permissions-Policy": "camera=()"
+      }
+    }
+  },
+  {
+    "id": "header_permissions_policy/malformed-allowlist",
+    "check": "header_permissions_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Permissions-Policy": "geolocation=("
+      }
+    }
+  },
+  {
+    "id": "header_permissions_policy/duplicate-conflicting-members",
+    "check": "header_permissions_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Permissions-Policy": [
+          "geolocation=*",
+          "geolocation=()"
+        ]
+      }
+    }
+  },
+  {
+    "id": "header_permissions_policy/absent",
+    "check": "header_permissions_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {}
+    }
+  },
+  {
+    "id": "header_permissions_policy/self-geolocation",
+    "check": "header_permissions_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Permissions-Policy": "geolocation=(self)"
+      }
+    }
+  },
+  {
+    "id": "header_permissions_policy/reordered-independent-members",
+    "check": "header_permissions_policy",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Permissions-Policy": "camera=(), geolocation=()"
+      }
+    }
+  },
+  {
+    "id": "cookie_secure/all-marked-secure",
+    "check": "cookie_secure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": [
+        [
+          true,
+          false,
+          "lax"
+        ],
+        [
+          true,
+          true,
+          "none"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_secure/mixed-secure-flags",
+    "check": "cookie_secure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": [
+        [
+          true,
+          true,
+          "lax"
+        ],
+        [
+          false,
+          true,
+          "lax"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_secure/no-cookie",
+    "check": "cookie_secure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": []
+    }
+  },
+  {
+    "id": "cookie_secure/collector-unavailable",
+    "check": "cookie_secure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": false,
+      "cookie_observations": []
+    }
+  },
+  {
+    "id": "cookie_secure/httponly-not-a-substitute",
+    "check": "cookie_secure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": [
+        [
+          false,
+          true,
+          "strict"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_httponly/all-marked-httponly",
+    "check": "cookie_httponly",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": [
+        [
+          true,
+          true,
+          "lax"
+        ],
+        [
+          false,
+          true,
+          "strict"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_httponly/mixed-httponly-flags",
+    "check": "cookie_httponly",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": [
+        [
+          true,
+          true,
+          "lax"
+        ],
+        [
+          true,
+          false,
+          "lax"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_httponly/no-cookie",
+    "check": "cookie_httponly",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": []
+    }
+  },
+  {
+    "id": "cookie_httponly/collector-unavailable",
+    "check": "cookie_httponly",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": false,
+      "cookie_observations": []
+    }
+  },
+  {
+    "id": "cookie_httponly/secure-not-a-substitute",
+    "check": "cookie_httponly",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": [
+        [
+          true,
+          false,
+          "strict"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_samesite/strict-and-lax",
+    "check": "cookie_samesite",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": [
+        [
+          true,
+          true,
+          "strict"
+        ],
+        [
+          true,
+          true,
+          "lax"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_samesite/none-with-secure",
+    "check": "cookie_samesite",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": [
+        [
+          true,
+          true,
+          "none"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_samesite/none-without-secure",
+    "check": "cookie_samesite",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": [
+        [
+          false,
+          true,
+          "none"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_samesite/explicit-policy-missing",
+    "check": "cookie_samesite",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": [
+        [
+          true,
+          true,
+          "missing"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_samesite/invalid-token",
+    "check": "cookie_samesite",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": [
+        [
+          true,
+          true,
+          "invalid"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_samesite/conflict-only",
+    "check": "cookie_samesite",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": [
+        [
+          true,
+          true,
+          "ambiguous"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_samesite/no-cookie",
+    "check": "cookie_samesite",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": true,
+      "cookie_observations": []
+    }
+  },
+  {
+    "id": "cookie_samesite/collector-unavailable",
+    "check": "cookie_samesite",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cookie_evidence_available": false,
+      "cookie_observations": []
+    }
+  },
+  {
+    "id": "cors_misconfiguration/origin-not-allowed",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": true,
+      "cors_probe_status": 204,
+      "cors_headers": {}
+    }
+  },
+  {
+    "id": "cors_misconfiguration/fixed-unrelated-origin",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": true,
+      "cors_probe_status": 204,
+      "cors_headers": {
+        "access-control-allow-origin": "https://public.fixture.invalid",
+        "access-control-allow-methods": "GET",
+        "access-control-allow-headers": "x-cybershield-audit"
+      }
+    }
+  },
+  {
+    "id": "cors_misconfiguration/duplicate-origins-ambiguous",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": true,
+      "cors_probe_status": 204,
+      "cors_headers": {
+        "access-control-allow-origin": [
+          "*",
+          "https://public.fixture.invalid"
+        ],
+        "access-control-allow-methods": "GET",
+        "access-control-allow-headers": "x-cybershield-audit"
+      }
+    }
+  },
+  {
+    "id": "cors_misconfiguration/preflight-non-success",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": true,
+      "cors_probe_status": 401,
+      "cors_headers": {}
+    }
+  },
+  {
+    "id": "cors_misconfiguration/preflight-timeout",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": false,
+      "cors_probe_error": "timeout"
+    }
+  },
+  {
+    "id": "cors_misconfiguration/public-wildcard-policy-context",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": true,
+      "cors_probe_status": 204,
+      "cors_headers": {
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "GET",
+        "access-control-allow-headers": "x-cybershield-audit"
+      }
+    }
+  },
+  {
+    "id": "cors_misconfiguration/wildcard-with-credentials-invalid-combination",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": true,
+      "cors_probe_status": 204,
+      "cors_headers": {
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "GET",
+        "access-control-allow-headers": "x-cybershield-audit",
+        "access-control-allow-credentials": "true"
+      }
+    }
+  },
+  {
+    "id": "cors_misconfiguration/safelisted-get-with-post-only-method-list",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": true,
+      "cors_probe_status": 204,
+      "cors_headers": {
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "POST",
+        "access-control-allow-headers": "x-cybershield-audit"
+      }
+    }
+  },
+  {
+    "id": "open_redirect/relative-same-origin",
+    "check": "open_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 302,
+      "redirect_evidence_available": true,
+      "redirect_request_url": "https://fixture.invalid/",
+      "redirect_location_values": [
+        "/docs"
+      ]
+    }
+  },
+  {
+    "id": "open_redirect/explicit-default-port-same-origin",
+    "check": "open_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 302,
+      "redirect_evidence_available": true,
+      "redirect_request_url": "https://fixture.invalid/",
+      "redirect_location_values": [
+        "https://fixture.invalid:443/docs"
+      ]
+    }
+  },
+  {
+    "id": "open_redirect/ordinary-cross-origin-navigation",
+    "check": "open_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 302,
+      "redirect_evidence_available": true,
+      "redirect_request_url": "https://fixture.invalid/",
+      "redirect_location_values": [
+        "https://other.invalid/docs"
+      ]
+    }
+  },
+  {
+    "id": "open_redirect/same-host-different-scheme",
+    "check": "open_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 302,
+      "redirect_evidence_available": true,
+      "redirect_request_url": "https://fixture.invalid/",
+      "redirect_location_values": [
+        "http://fixture.invalid/docs"
+      ]
+    }
+  },
+  {
+    "id": "open_redirect/multiple-location-fields",
+    "check": "open_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 302,
+      "redirect_evidence_available": true,
+      "redirect_request_url": "https://fixture.invalid/",
+      "redirect_location_values": [
+        "/docs",
+        "/help"
+      ]
+    }
+  },
+  {
+    "id": "open_redirect/missing-location",
+    "check": "open_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 302,
+      "redirect_evidence_available": true,
+      "redirect_request_url": "https://fixture.invalid/",
+      "redirect_location_values": []
+    }
+  },
+  {
+    "id": "open_redirect/nonredirect-response",
+    "check": "open_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "redirect_evidence_available": true,
+      "redirect_request_url": "https://fixture.invalid/",
+      "redirect_location_values": []
+    }
+  },
+  {
+    "id": "open_redirect/missing-origin-evidence",
+    "check": "open_redirect",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 302,
+      "redirect_evidence_available": true,
+      "redirect_location_values": [
+        "/docs"
+      ]
+    }
+  },
+  {
+    "id": "sensitive_file_exposure/marker-alone-potential",
+    "check": "sensitive_file_exposure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "sensitive_results": [
+          [
+            200,
+            "found",
+            "git_head"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "sensitive_file_exposure/all-six-explicitly-absent",
+    "check": "sensitive_file_exposure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "sensitive_results": [
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "sensitive_file_exposure/partial-http-response",
+    "check": "sensitive_file_exposure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "sensitive_results": [
+          [
+            206,
+            "found",
+            "git_head"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "sensitive_file_exposure/markerless-success-incomplete",
+    "check": "sensitive_file_exposure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "sensitive_results": [
+          [
+            200,
+            "unknown",
+            null
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "sensitive_file_exposure/insufficient-negative-observations",
+    "check": "sensitive_file_exposure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "sensitive_results": [
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "sensitive_file_exposure/one-unknown-with-all-paths",
+    "check": "sensitive_file_exposure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "sensitive_results": [
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            404,
+            "not_found",
+            null
+          ],
+          [
+            null,
+            "unknown",
+            null
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "source_maps_exposure/observed-publication-no-impact-attribution",
+    "check": "source_maps_exposure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "source_map_state": "confirmed"
+      }
+    }
+  },
+  {
+    "id": "source_maps_exposure/examined-asset-clear",
+    "check": "source_maps_exposure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "source_map_state": "clear"
+      }
+    }
+  },
+  {
+    "id": "source_maps_exposure/reference-without-retrieval",
+    "check": "source_maps_exposure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "source_map_state": "reference_only"
+      }
+    }
+  },
+  {
+    "id": "source_maps_exposure/unknown-publication",
+    "check": "source_maps_exposure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "source_map_state": "unknown"
+      }
+    }
+  },
+  {
+    "id": "directory_listing/index-like-observation",
+    "check": "directory_listing",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "directory_results": [
+          [
+            200,
+            "listing"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "directory_listing/known-negative-paths",
+    "check": "directory_listing",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "directory_results": [
+          [
+            404,
+            "not_found"
+          ],
+          [
+            200,
+            "not_listing"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "directory_listing/partial-coverage",
+    "check": "directory_listing",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "directory_results": [
+          [
+            404,
+            "not_found"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "directory_listing/ambiguous-response",
+    "check": "directory_listing",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "directory_results": [
+          [
+            404,
+            "not_found"
+          ],
+          [
+            200,
+            "unknown"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "directory_listing/explicitly-unavailable",
+    "check": "directory_listing",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "directory_results": [
+          [
+            null,
+            "unknown"
+          ],
+          [
+            404,
+            "not_found"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "server_information_disclosure/versioned-banner",
+    "check": "server_information_disclosure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "server_fields": {
+          "server": [
+            "nginx/1.26.0"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "server_information_disclosure/absent-fields-complete",
+    "check": "server_information_disclosure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "server_fields": {}
+      }
+    }
+  },
+  {
+    "id": "server_information_disclosure/abstract-label",
+    "check": "server_information_disclosure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "server_fields": {
+          "server": [
+            "edge"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "server_information_disclosure/proxy-framing-with-protocol-version",
+    "check": "server_information_disclosure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "server_fields": {
+          "via": [
+            "1.1 edge"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "server_information_disclosure/collector-unavailable",
+    "check": "server_information_disclosure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "server_headers_available": false
+      }
+    }
+  },
+  {
+    "id": "server_information_disclosure/irrelevant-synthetic-header",
+    "check": "server_information_disclosure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "server_fields": {
+          "example-research-label": [
+            "nginx/1.26.0"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "error_information_disclosure/trace-markers-no-policy-attribution",
+    "check": "error_information_disclosure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 500,
+      "disclosure": {
+        "error_status": 500,
+        "error_sample": "Traceback (most recent call last):\n  File \"app.py\", line 42",
+        "error_sample_complete": true
+      }
+    }
+  },
+  {
+    "id": "error_information_disclosure/generic-error",
+    "check": "error_information_disclosure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 500,
+      "disclosure": {
+        "error_status": 500,
+        "error_sample": "The request could not be completed.",
+        "error_sample_complete": true
+      }
+    }
+  },
+  {
+    "id": "error_information_disclosure/incomplete-generic-error",
+    "check": "error_information_disclosure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 500,
+      "disclosure": {
+        "error_status": 500,
+        "error_sample": "The request could not be",
+        "error_sample_complete": false
+      }
+    }
+  },
+  {
+    "id": "error_information_disclosure/non-error-status",
+    "check": "error_information_disclosure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {}
+    }
+  },
+  {
+    "id": "error_information_disclosure/collector-unavailable-on-error",
+    "check": "error_information_disclosure",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 500,
+      "disclosure": {}
+    }
+  },
+  {
+    "id": "public_security_files/text-response-in-scope",
+    "check": "public_security_files",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "public_file_results": [
+          [
+            200,
+            "security",
+            "present",
+            "text/plain"
+          ],
+          [
+            404,
+            "security",
+            "not_found",
+            "text/plain"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "public_security_files/both-paths-missing",
+    "check": "public_security_files",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "public_file_results": [
+          [
+            404,
+            "security",
+            "not_found",
+            "text/plain"
+          ],
+          [
+            410,
+            "security",
+            "not_found",
+            "text/plain"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "public_security_files/one-path-unknown",
+    "check": "public_security_files",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "public_file_results": [
+          [
+            404,
+            "security",
+            "not_found",
+            "text/plain"
+          ],
+          [
+            null,
+            "security",
+            "unknown",
+            "unknown"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "public_security_files/partial-content-not-presence",
+    "check": "public_security_files",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "public_file_results": [
+          [
+            206,
+            "security",
+            "unknown",
+            "text/plain"
+          ],
+          [
+            404,
+            "security",
+            "not_found",
+            "text/plain"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "public_security_files/html-is-not-plain-text",
+    "check": "public_security_files",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "public_file_results": [
+          [
+            200,
+            "security",
+            "unknown",
+            "text/html"
+          ],
+          [
+            404,
+            "security",
+            "not_found",
+            "text/plain"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "public_security_files/robots-not-substitute",
+    "check": "public_security_files",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "public_file_results": [
+          [
+            404,
+            "security",
+            "not_found",
+            "text/plain"
+          ],
+          [
+            404,
+            "security",
+            "not_found",
+            "text/plain"
+          ],
+          [
+            200,
+            "robots",
+            "present",
+            "text/plain"
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "id": "dns_spf/direct-deny-all",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "records": [
+        "v=spf1 -all"
+      ]
+    }
+  },
+  {
+    "id": "dns_spf/direct-pass-all",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "records": [
+        "v=spf1 +all"
+      ]
+    }
+  },
+  {
+    "id": "dns_spf/softfail",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "records": [
+        "v=spf1 ~all"
+      ]
+    }
+  },
+  {
+    "id": "dns_spf/malformed-prefix",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "records": [
+        "v=spf1 ip4:192.0.2.0/99 -all"
+      ]
+    }
+  },
+  {
+    "id": "dns_spf/conflicting-records",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "records": [
+        "v=spf1 -all",
+        "v=spf1 +all"
+      ]
+    }
+  },
+  {
+    "id": "dns_spf/no-direct-spf",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "no_spf"
+    }
+  },
+  {
+    "id": "dns_spf/timeout",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "timeout"
+    }
+  },
+  {
+    "id": "dns_spf/servfail-equivalent",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "dns_error"
+    }
+  },
+  {
+    "id": "dns_dmarc/direct-reject",
+    "check": "dns_dmarc",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "records": [
+        "v=DMARC1; p=reject"
+      ]
+    }
+  },
+  {
+    "id": "dns_dmarc/direct-quarantine",
+    "check": "dns_dmarc",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "records": [
+        "v=DMARC1; p=quarantine"
+      ]
+    }
+  },
+  {
+    "id": "dns_dmarc/direct-monitor",
+    "check": "dns_dmarc",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "records": [
+        "v=DMARC1; p=none"
+      ]
+    }
+  },
+  {
+    "id": "dns_dmarc/invalid-p-tag",
+    "check": "dns_dmarc",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "records": [
+        "v=DMARC1; p=invalid"
+      ]
+    }
+  },
+  {
+    "id": "dns_dmarc/conflicting-records",
+    "check": "dns_dmarc",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "records": [
+        "v=DMARC1; p=reject",
+        "v=DMARC1; p=none"
+      ]
+    }
+  },
+  {
+    "id": "dns_dmarc/missing-direct-discovery-unobserved",
+    "check": "dns_dmarc",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "no_record"
+    }
+  },
+  {
+    "id": "dns_dmarc/timeout",
+    "check": "dns_dmarc",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "timeout"
+    }
+  },
+  {
+    "id": "dns_dmarc/servfail-equivalent",
+    "check": "dns_dmarc",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "dns_error"
+    }
+  },
+  {
+    "id": "dnssec/resolver-ad-with-key-and-signature",
+    "check": "dnssec",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "dnskey_count": 2,
+      "rrsig_count": 1,
+      "authenticated_data": true
+    }
+  },
+  {
+    "id": "dnssec/keys-without-signature",
+    "check": "dnssec",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "dnskey_count": 1,
+      "authenticated_data": true
+    }
+  },
+  {
+    "id": "dnssec/key-and-signature-without-ad",
+    "check": "dnssec",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "dnskey_count": 1,
+      "rrsig_count": 1
+    }
+  },
+  {
+    "id": "dnssec/no-dnskey",
+    "check": "dnssec",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "no_dnskey"
+    }
+  },
+  {
+    "id": "dnssec/inconsistent-response",
+    "check": "dnssec",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "inconsistent_response"
+    }
+  },
+  {
+    "id": "dnssec/timeout",
+    "check": "dnssec",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "timeout"
+    }
+  },
+  {
+    "id": "dnssec/servfail-equivalent",
+    "check": "dnssec",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "dns_error"
+    }
+  },
+  {
+    "id": "subdomain_takeover_indicators/dangling-cname-indicator",
+    "check": "subdomain_takeover_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "dangling",
+      "cname_count": 1
+    }
+  },
+  {
+    "id": "subdomain_takeover_indicators/resolved-cname",
+    "check": "subdomain_takeover_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "resolved",
+      "cname_count": 1
+    }
+  },
+  {
+    "id": "subdomain_takeover_indicators/cname-without-address-data",
+    "check": "subdomain_takeover_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "nodata",
+      "cname_count": 1
+    }
+  },
+  {
+    "id": "subdomain_takeover_indicators/no-cname",
+    "check": "subdomain_takeover_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "no_cname"
+    }
+  },
+  {
+    "id": "subdomain_takeover_indicators/transport-timeout",
+    "check": "subdomain_takeover_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "timeout"
+    }
+  },
+  {
+    "id": "subdomain_takeover_indicators/servfail-equivalent",
+    "check": "subdomain_takeover_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "dns_error"
+    }
+  },
+  {
+    "id": "cache_security/explicit-no-store",
+    "check": "cache_security",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Cache-Control": "no-store"
+      }
+    }
+  },
+  {
+    "id": "cache_security/explicit-shared-caching-unknown-sensitivity",
+    "check": "cache_security",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Cache-Control": "public, max-age=600"
+      }
+    }
+  },
+  {
+    "id": "cache_security/private-response-unknown-effective-policy",
+    "check": "cache_security",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Cache-Control": "private"
+      }
+    }
+  },
+  {
+    "id": "cache_security/conflicting-public-private",
+    "check": "cache_security",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Cache-Control": "public, private"
+      }
+    }
+  },
+  {
+    "id": "cache_security/duplicate-freshness",
+    "check": "cache_security",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Cache-Control": [
+          "max-age=600",
+          "max-age=0"
+        ]
+      }
+    }
+  },
+  {
+    "id": "cache_security/no-store-with-must-understand",
+    "check": "cache_security",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Cache-Control": "no-store, must-understand"
+      }
+    }
+  },
+  {
+    "id": "cache_security/malformed-freshness",
+    "check": "cache_security",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "headers": {
+        "Cache-Control": "max-age=invalid"
+      }
+    }
+  },
+  {
+    "id": "cache_security/response-timeout",
+    "check": "cache_security",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": null
+    },
+    "assessment": {
+      "response_error": "timeout"
+    }
+  },
+  {
+    "id": "xss_passive_indicators/static-code-review-indicator",
+    "check": "xss_passive_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "html": {
+          "sample": "<script>document.body.innerHTML = location.hash;</script>",
+          "complete": true,
+          "media_type": "text/html",
+          "status": 200
+        }
+      }
+    }
+  },
+  {
+    "id": "xss_passive_indicators/safe-text-assignment",
+    "check": "xss_passive_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "html": {
+          "sample": "<script>document.body.textContent = location.hash;</script>",
+          "complete": true,
+          "media_type": "text/html",
+          "status": 200
+        }
+      }
+    }
+  },
+  {
+    "id": "xss_passive_indicators/comment-decoy",
+    "check": "xss_passive_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "html": {
+          "sample": "<script>// document.body.innerHTML = location.hash;</script>",
+          "complete": true,
+          "media_type": "text/html",
+          "status": 200
+        }
+      }
+    }
+  },
+  {
+    "id": "xss_passive_indicators/incomplete-script-sample",
+    "check": "xss_passive_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "html": {
+          "sample": "<script>document.body.innerHTML = location.hash;",
+          "complete": false,
+          "media_type": "text/html",
+          "status": 200
+        }
+      }
+    }
+  },
+  {
+    "id": "xss_passive_indicators/non-html-media",
+    "check": "xss_passive_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {
+        "html": {
+          "sample": "<script>document.body.innerHTML = location.hash;</script>",
+          "complete": true,
+          "media_type": "text/plain",
+          "status": 200
+        }
+      }
+    }
+  },
+  {
+    "id": "xss_passive_indicators/no-sample",
+    "check": "xss_passive_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {}
+    }
+  },
+  {
+    "id": "sqli_passive_indicators/database-error-signature-only",
+    "check": "sqli_passive_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 500,
+      "disclosure": {
+        "error_status": 500,
+        "error_sample": "SQLSTATE[42000]: Syntax error or access violation",
+        "error_sample_complete": true
+      }
+    }
+  },
+  {
+    "id": "sqli_passive_indicators/generic-error-without-signature",
+    "check": "sqli_passive_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 500,
+      "disclosure": {
+        "error_status": 500,
+        "error_sample": "Database service unavailable.",
+        "error_sample_complete": true
+      }
+    }
+  },
+  {
+    "id": "sqli_passive_indicators/documentation-decoy",
+    "check": "sqli_passive_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 500,
+      "disclosure": {
+        "error_status": 500,
+        "error_sample": "<pre>SQLSTATE[42000]: Syntax error or access violation</pre>",
+        "error_sample_complete": true
+      }
+    }
+  },
+  {
+    "id": "sqli_passive_indicators/partial-error-response",
+    "check": "sqli_passive_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 500,
+      "disclosure": {
+        "error_status": 500,
+        "error_sample": "SQLSTATE[42000]: Syntax error or access violation",
+        "error_sample_complete": false
+      }
+    }
+  },
+  {
+    "id": "sqli_passive_indicators/conflicting-response-attribution",
+    "check": "sqli_passive_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 502,
+      "disclosure": {
+        "error_status": 500,
+        "error_sample": "SQLSTATE[42000]: Syntax error or access violation",
+        "error_sample_complete": true
+      }
+    }
+  },
+  {
+    "id": "sqli_passive_indicators/successful-response-without-error",
+    "check": "sqli_passive_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "disclosure": {}
+    }
+  },
+  {
+    "id": "cors_misconfiguration/safelisted-get-without-allow-methods",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": true,
+      "cors_probe_status": 204,
+      "cors_headers": {
+        "access-control-allow-origin": "https://cybershield.invalid",
+        "access-control-allow-headers": "x-cybershield-audit"
+      }
+    }
+  },
+  {
+    "id": "cors_misconfiguration/different-custom-header-only",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": true,
+      "cors_probe_status": 204,
+      "cors_headers": {
+        "access-control-allow-origin": "https://cybershield.invalid",
+        "access-control-allow-headers": "x-other"
+      }
+    }
+  },
+  {
+    "id": "cors_misconfiguration/malformed-method-list",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": true,
+      "cors_probe_status": 204,
+      "cors_headers": {
+        "access-control-allow-origin": "https://cybershield.invalid",
+        "access-control-allow-headers": "x-cybershield-audit",
+        "access-control-allow-methods": "POST GET"
+      }
+    }
+  },
+  {
+    "id": "cors_misconfiguration/malformed-header-list",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": true,
+      "cors_probe_status": 204,
+      "cors_headers": {
+        "access-control-allow-origin": "https://cybershield.invalid",
+        "access-control-allow-headers": "x-cybershield-audit, x other"
+      }
+    }
+  },
+  {
+    "id": "cors_misconfiguration/noncredentialed-allow-headers-wildcard",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "response",
+    "evidence": {
+      "http_status": 200,
+      "cors_probe_available": true,
+      "cors_probe_status": 204,
+      "cors_headers": {
+        "access-control-allow-origin": "https://cybershield.invalid",
+        "access-control-allow-headers": "*"
+      }
+    }
+  },
+  {
+    "id": "https_connection/verified-transport-and-http-503",
+    "check": "https_connection",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "status": 503,
+      "tls_metadata": {
+        "verified": true
+      }
+    }
+  },
+  {
+    "id": "https_connection/typed-certificate-verification-failure",
+    "check": "https_connection",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "transport_error": "tls"
+    }
+  },
+  {
+    "id": "https_connection/ssrf-policy-rejected",
+    "check": "https_connection",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "transport_error": "not_allowed"
+    }
+  },
+  {
+    "id": "https_connection/response-without-http-status",
+    "check": "https_connection",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "status": null,
+      "tls_metadata": {
+        "verified": true
+      }
+    }
+  },
+  {
+    "id": "header_csp/report-only-beside-enforcement",
+    "check": "header_csp",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Content-Security-Policy-Report-Only",
+          "script-src 'none'"
+        ],
+        [
+          "Content-Security-Policy",
+          "default-src 'self'"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_csp/only-unsupported-directive",
+    "check": "header_csp",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Content-Security-Policy",
+          "upgrade-insecure-requests"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_csp/two-enforcing-fields",
+    "check": "header_csp",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Content-Security-Policy",
+          "script-src 'self'"
+        ],
+        [
+          "Content-Security-Policy",
+          "object-src 'none'"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_csp/unsupported-syntax-in-second-field",
+    "check": "header_csp",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Content-Security-Policy",
+          "default-src 'self'"
+        ],
+        [
+          "Content-Security-Policy",
+          "= invalid"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_x_content_type_options/case-and-ows",
+    "check": "header_x_content_type_options",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "X-Content-Type-Options",
+          " NoSnIfF "
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_x_content_type_options/contaminated-token",
+    "check": "header_x_content_type_options",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "X-Content-Type-Options",
+          "nosniff extra"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_x_content_type_options/duplicates-conflict",
+    "check": "header_x_content_type_options",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "X-Content-Type-Options",
+          "bogus"
+        ],
+        [
+          "X-Content-Type-Options",
+          "nosniff"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_x_frame_options/csp-context-does-not-change-xfo-field-scope",
+    "check": "header_x_frame_options",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Content-Security-Policy",
+          "frame-ancestors 'none'"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_x_frame_options/mixed-case-deny",
+    "check": "header_x_frame_options",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "X-Frame-Options",
+          " deny "
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_x_frame_options/obsolete-allow-from",
+    "check": "header_x_frame_options",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "X-Frame-Options",
+          "ALLOW-FROM https://other.invalid"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_x_frame_options/conflicting-separate-fields",
+    "check": "header_x_frame_options",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "X-Frame-Options",
+          "DENY"
+        ],
+        [
+          "X-Frame-Options",
+          "SAMEORIGIN"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_referrer_policy/cross-field-unsupported-tail",
+    "check": "header_referrer_policy",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Referrer-Policy",
+          "strict-origin"
+        ],
+        [
+          "Referrer-Policy",
+          "unknown-future"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_referrer_policy/last-looser-across-repeated-fields",
+    "check": "header_referrer_policy",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Referrer-Policy",
+          "same-origin"
+        ],
+        [
+          "Referrer-Policy",
+          "origin"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_permissions_policy/separate-valid-members",
+    "check": "header_permissions_policy",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Permissions-Policy",
+          "camera=()"
+        ],
+        [
+          "Permissions-Policy",
+          "geolocation=()"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "header_permissions_policy/separate-duplicate-geolocation",
+    "check": "header_permissions_policy",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Permissions-Policy",
+          "geolocation=()"
+        ],
+        [
+          "Permissions-Policy",
+          "geolocation=*"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_secure/expires-comma-preserves-separate-cookies",
+    "check": "cookie_secure",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Set-Cookie",
+          "one=alpha; Expires=Wed, 09 Jun 2027 10:18:14 GMT; Secure"
+        ],
+        [
+          "Set-Cookie",
+          "two=beta; HttpOnly"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_secure/case-insensitive-flag",
+    "check": "cookie_secure",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Set-Cookie",
+          "one=alpha; sEcUrE"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_httponly/separate-mixed-flags",
+    "check": "cookie_httponly",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Set-Cookie",
+          "one=alpha; HttpOnly"
+        ],
+        [
+          "Set-Cookie",
+          "two=beta; Secure"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_httponly/case-insensitive-flag",
+    "check": "cookie_httponly",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Set-Cookie",
+          "one=alpha; hTtPoNlY"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_samesite/secure-cross-site-case-insensitive",
+    "check": "cookie_samesite",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Set-Cookie",
+          "one=alpha; SameSite=nOnE; Secure"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_samesite/same-cookie-conflicting-attributes",
+    "check": "cookie_samesite",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Set-Cookie",
+          "one=alpha; SameSite=Lax; SameSite=Strict; Secure"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cookie_samesite/no-attribute-with-expires-comma",
+    "check": "cookie_samesite",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Set-Cookie",
+          "one=alpha; Expires=Wed, 09 Jun 2027 10:18:14 GMT; Secure"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "open_redirect/repeated-location-fields",
+    "check": "open_redirect",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "status": 302,
+      "fields": [
+        [
+          "Location",
+          "/a"
+        ],
+        [
+          "Location",
+          "/b"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "open_redirect/temporary-redirect-without-location",
+    "check": "open_redirect",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "status": 307,
+      "fields": []
+    }
+  },
+  {
+    "id": "open_redirect/not-modified-is-not-navigation",
+    "check": "open_redirect",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "status": 304,
+      "fields": [
+        [
+          "Location",
+          "/a"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "open_redirect/ordinary-permanent-navigation",
+    "check": "open_redirect",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "status": 308,
+      "fields": [
+        [
+          "Location",
+          "https://other.invalid/docs"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cache_security/no-store-in-separate-fields",
+    "check": "cache_security",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Cache-Control",
+          "no-store"
+        ],
+        [
+          "Cache-Control",
+          "max-age=3600"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "cache_security/argument-for-no-store-invalid",
+    "check": "cache_security",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "fields": [
+        [
+          "Cache-Control",
+          "no-store=false"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "tls_certificate_expiry/verified-metadata-after-https-timeout",
+    "check": "tls_certificate_expiry",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "transport_error": "timeout",
+      "tls_metadata": {
+        "verified": true,
+        "not_before": "Dec  8 12:00:00 2026 GMT",
+        "not_after": "Feb  8 12:00:00 2027 GMT"
+      }
+    }
+  },
+  {
+    "id": "tls_certificate_chain/absent-verification-with-captured-chain",
+    "check": "tls_certificate_chain",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "tls_metadata": {
+        "chain_available": true
+      }
+    }
+  },
+  {
+    "id": "tls_protocol_config/unsupported-negotiation-identifier",
+    "check": "tls_protocol_config",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "tls_metadata": {
+        "verified": true,
+        "version": "TLSv9",
+        "cipher": "UNKNOWN"
+      }
+    }
+  },
+  {
+    "id": "dns_spf/bare-record-neutral",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "available",
+      "records": [
+        "v=spf1"
+      ]
+    }
+  },
+  {
+    "id": "dns_dmarc/ip-target-inapplicable",
+    "check": "dns_dmarc",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "not_applicable"
+    }
+  },
+  {
+    "id": "dns_spf/ip-target-inapplicable",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "not_applicable"
+    }
+  },
+  {
+    "id": "dnssec/ip-target-inapplicable",
+    "check": "dnssec",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "not_applicable"
+    }
+  },
+  {
+    "id": "subdomain_takeover_indicators/ip-target-inapplicable",
+    "check": "subdomain_takeover_indicators",
+    "kind": "security",
+    "level": "L2",
+    "adapter": "dns",
+    "evidence": {
+      "query_state": "ip_target"
+    }
+  },
+  {
+    "id": "http_to_https_redirect/integrated-relative-location-resolves-to-http",
+    "check": "http_to_https_redirect",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "http_probe": {
+          "status": 308,
+          "location": "/docs",
+          "request_url": "http://fixture.invalid/"
+        }
+      }
+    }
+  },
+  {
+    "id": "http_to_https_redirect/integrated-upgrade-after-original-timeout",
+    "check": "http_to_https_redirect",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "http_probe": {
+          "status": 308,
+          "location": "https://fixture.invalid/docs",
+          "request_url": "http://fixture.invalid/"
+        },
+        "redirect_dns": {
+          "addresses": [
+            "1.1.1.1"
+          ]
+        }
+      },
+      "transport_error": "timeout"
+    }
+  },
+  {
+    "id": "redirect_destination_safety/integrated-destination-resolution-error",
+    "check": "redirect_destination_safety",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "http_probe": {
+          "status": 308,
+          "location": "https://fixture.invalid/docs",
+          "request_url": "http://fixture.invalid/"
+        },
+        "redirect_dns": {
+          "error": "dns_timeout"
+        }
+      }
+    }
+  },
+  {
+    "id": "redirect_destination_safety/integrated-mixed-rebinding-defense-observation",
+    "check": "redirect_destination_safety",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "http_probe": {
+          "status": 308,
+          "location": "https://fixture.invalid/docs",
+          "request_url": "http://fixture.invalid/"
+        },
+        "redirect_dns": {
+          "addresses": [
+            "1.1.1.1",
+            "127.0.0.1"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "cors_misconfiguration/integrated-credential-flag-on-fixed-origin",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "cors": {
+          "available": true,
+          "status": 204,
+          "headers": {
+            "access-control-allow-origin": "https://cybershield.invalid",
+            "access-control-allow-headers": "x-cybershield-audit",
+            "access-control-allow-credentials": "true"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "cors_misconfiguration/integrated-real-origin-header-missing",
+    "check": "cors_misconfiguration",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "cors": {
+          "available": true,
+          "status": 204,
+          "headers": {
+            "access-control-allow-headers": "x-cybershield-audit"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "sensitive_file_exposure/integrated-one-marker-with-mixed-outcomes",
+    "check": "sensitive_file_exposure",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "disclosure": {
+          "sensitive_results": [
+            [
+              404,
+              "not_found",
+              null
+            ],
+            [
+              200,
+              "found",
+              "git_config"
+            ],
+            [
+              503,
+              "unknown",
+              null
+            ]
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "source_maps_exposure/integrated-reference-after-verified-transport",
+    "check": "source_maps_exposure",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "disclosure": {
+          "source_map_state": "reference_only"
+        }
+      },
+      "tls_metadata": {
+        "verified": true
+      }
+    }
+  },
+  {
+    "id": "directory_listing/integrated-two-observations-with-one-truncated",
+    "check": "directory_listing",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "disclosure": {
+          "directory_results": [
+            [
+              200,
+              "not_listing"
+            ],
+            [
+              206,
+              "unknown"
+            ]
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "server_information_disclosure/integrated-known-technology-without-version",
+    "check": "server_information_disclosure",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "disclosure": {
+          "server_fields": {
+            "server": [
+              "nginx"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "error_information_disclosure/integrated-complete-generic-404",
+    "check": "error_information_disclosure",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "disclosure": {
+          "error_status": 404,
+          "error_sample": "Resource not available",
+          "error_sample_complete": true
+        }
+      },
+      "status": 404
+    }
+  },
+  {
+    "id": "public_security_files/integrated-canonical-text-with-lower-priority-unknown",
+    "check": "public_security_files",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "disclosure": {
+          "public_file_results": [
+            [
+              200,
+              "security",
+              "present",
+              "text/plain"
+            ],
+            [
+              303,
+              "security",
+              "unknown",
+              "unknown"
+            ],
+            [
+              404,
+              "robots",
+              "not_found",
+              "text/plain"
+            ]
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "xss_passive_indicators/integrated-static-review-query-selector",
+    "check": "xss_passive_indicators",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "disclosure": {
+          "html": {
+            "status": 200,
+            "media_type": "text/html",
+            "complete": true,
+            "sample": "<script>document.querySelector(\"#output\").innerHTML = window.location.search;</script>"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "sqli_passive_indicators/integrated-recognized-passive-sqlstate",
+    "check": "sqli_passive_indicators",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "disclosure": {
+          "error_status": 500,
+          "error_sample": "SQLSTATE[42000]: Syntax error or access violation",
+          "error_sample_complete": true
+        }
+      },
+      "status": 500
+    }
+  },
+  {
+    "id": "dns_spf/resolver-v1-segmented-txt",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "fixture.invalid./TXT": {
+            "rrsets": [
+              [
+                "fixture.invalid.",
+                "TXT",
+                "\"v=spf1 \" \"-all\"",
+                "\"unrelated=example\""
+              ]
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "dns_spf/resolver-nxdomain-distinct-from-servfail",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "fixture.invalid./TXT": {
+            "failure": "nxdomain"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "dns_spf/resolver-servfail-distinct-from-nxdomain",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "fixture.invalid./TXT": {
+            "failure": "servfail"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "dns_spf/resolver-nodata",
+    "check": "dns_spf",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "fixture.invalid./TXT": {}
+        }
+      }
+    }
+  },
+  {
+    "id": "dns_dmarc/resolver-v1-segmented-txt",
+    "check": "dns_dmarc",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "_dmarc.fixture.invalid./TXT": {
+            "rrsets": [
+              [
+                "_dmarc.fixture.invalid.",
+                "TXT",
+                "\"v=DMARC1; \" \"p=reject\""
+              ]
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "dns_dmarc/resolver-nxdomain-without-tree-walk",
+    "check": "dns_dmarc",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "_dmarc.fixture.invalid./TXT": {
+            "failure": "nxdomain"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "dns_dmarc/resolver-servfail",
+    "check": "dns_dmarc",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "_dmarc.fixture.invalid./TXT": {
+            "failure": "servfail"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "dnssec/resolver-ad-without-dnskey",
+    "check": "dnssec",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "fixture.invalid./SOA": {
+            "rrsets": [
+              [
+                "fixture.invalid.",
+                "SOA",
+                "ns.fixture.invalid. hostmaster.fixture.invalid. 1 3600 600 86400 60"
+              ]
+            ]
+          },
+          "fixture.invalid./DNSKEY": {
+            "ad": true
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "dnssec/resolver-soa-timeout",
+    "check": "dnssec",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "fixture.invalid./SOA": {
+            "failure": "timeout"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "dnssec/resolver-unrelated-soa",
+    "check": "dnssec",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "fixture.invalid./SOA": {
+            "rrsets": [
+              [
+                "unrelated.invalid.",
+                "SOA",
+                "ns.unrelated.invalid. hostmaster.unrelated.invalid. 1 3600 600 86400 60"
+              ]
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "subdomain_takeover_indicators/resolver-attributed-cname-with-terminal-name-error",
+    "check": "subdomain_takeover_indicators",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "fixture.invalid./A": {
+            "rrsets": [
+              [
+                "fixture.invalid.",
+                "CNAME",
+                "abandoned.invalid."
+              ]
+            ],
+            "failure": "nxdomain"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "subdomain_takeover_indicators/resolver-terminal-nodata-with-same-alias",
+    "check": "subdomain_takeover_indicators",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "fixture.invalid./A": {
+            "rrsets": [
+              [
+                "fixture.invalid.",
+                "CNAME",
+                "abandoned.invalid."
+              ]
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "subdomain_takeover_indicators/resolver-initial-nxdomain-without-alias",
+    "check": "subdomain_takeover_indicators",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "fixture.invalid./A": {
+            "failure": "nxdomain"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "subdomain_takeover_indicators/resolver-servfail",
+    "check": "subdomain_takeover_indicators",
+    "kind": "security",
+    "level": "L3",
+    "adapter": "report",
+    "evidence": {
+      "supplemental": {
+        "dns_answers": {
+          "fixture.invalid./A": {
+            "failure": "servfail"
+          }
+        }
+      }
+    }
+  }
+]
