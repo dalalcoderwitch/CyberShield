@@ -737,7 +737,7 @@ def _read_bounded_identity_sample(response, limit):
         return b"", False
 
 
-def _safe_disclosure_get(target, path, deadline=None, limit=4096):
+def _safe_disclosure_get(target, path, deadline=None, limit=4096, timeout_seconds=2.0):
     """Request one statically allowlisted same-origin path with strict caps."""
     result = {"status": None, "media_type": "unknown", "sample": b"", "complete": False,
               "error": None, "attempted": False}
@@ -765,8 +765,10 @@ def _safe_disclosure_get(target, path, deadline=None, limit=4096):
     ip = public_ips[0]
     ip_for_url = f"[{ip}]" if ":" in ip else ip
     request_url = urlunsplit(("https", f"{ip_for_url}:443", path, "", ""))
-    timeout = Timeout(connect=2.0, read=2.0) if remaining is None else Timeout(
-        total=remaining, connect=min(2.0, remaining), read=min(2.0, remaining)
+    timeout = Timeout(connect=timeout_seconds, read=timeout_seconds) if remaining is None else Timeout(
+        total=remaining,
+        connect=min(timeout_seconds, remaining),
+        read=min(timeout_seconds, remaining),
     )
     session = None
     response = None
@@ -865,12 +867,15 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
         complete=original_complete,
     )
 
-    def probe(path, limit=4096):
+    def probe(path, limit=4096, timeout_seconds=2.0):
         nonlocal request_count
         if request_count >= 13:
             return {"status": None, "media_type": "unknown", "sample": b"", "complete": False, "error": "budget", "attempted": False}
         try:
-            result = _safe_disclosure_get(target, path, deadline=deadline, limit=limit)
+            result = _safe_disclosure_get(
+                target, path, deadline=deadline, limit=limit,
+                timeout_seconds=timeout_seconds,
+            )
         except Exception:
             # Isolate one path failure; do not expose exception text or stop other checks.
             result = {"status": None, "media_type": "unknown", "sample": b"", "complete": False,
@@ -975,7 +980,7 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
         directory_results.append((status, state))
 
     for index, path in enumerate(PUBLIC_SECURITY_PATHS):
-        item = probe(path)
+        item = probe(path, timeout_seconds=3.0)
         status = item["status"]
         kind = "robots" if index == 2 else "security"
         state = "not_found" if status in (404, 410) else (
