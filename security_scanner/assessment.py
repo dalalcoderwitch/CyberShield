@@ -171,11 +171,22 @@ def _classify(
             return "inconclusive", None, "response_headers_unavailable"
         return _header_decision(check_id, headers)
     if check_id == "public_security_files":
-        security_results = [(code, state) for code, kind, state, _ in public_file_results if kind == "security"]
-        if (200, "present") in security_results:
+        security_results = [
+            (code, state, media)
+            for code, kind, state, media in public_file_results
+            if kind == "security"
+        ]
+        if len(security_results) > 2:
+            return "inconclusive", None, "security_txt_location_evidence_incomplete"
+        if any(
+            type(code) is int and code == 200
+            and state == "present" and media == "text/plain"
+            for code, state, media in security_results
+        ):
             return "completed", "PASS", "security_txt_text_response_observed"
         if len(security_results) == 2 and all(
-            code in {404, 410} and state == "not_found" for code, state in security_results
+            type(code) is int and code in {404, 410} and state == "not_found"
+            for code, state, media in security_results
         ):
             return "completed", "SECURITY_MISCONFIGURATION", "security_txt_absent_at_required_paths"
         return "inconclusive", None, "security_txt_location_evidence_incomplete"

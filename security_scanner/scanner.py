@@ -1312,7 +1312,7 @@ def _safe_get_response(
             else:
                 sample_limit = 0
             sample, sample_complete = (
-                _read_bounded_identity_sample(response, sample_limit)
+                _read_bounded_identity_sample(response, sample_limit, deadline=deadline)
                 if disclosure_body_sample and sample_limit else (b"", False)
             )
             if response.status_code == 206:

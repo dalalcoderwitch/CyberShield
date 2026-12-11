@@ -276,7 +276,14 @@ class CheckContext:
             raise TypeError("tls_metadata must be a mapping")
         # Retain only non-sensitive, typed handshake observations.
         allowed_tls = {"version", "cipher", "not_before", "not_after", "chain_available"}
-        copied_tls = {key: value for key, value in self.tls_metadata.items() if key in allowed_tls}
+        copied_tls = {
+            key: value
+            for key, value in self.tls_metadata.items()
+            if key in allowed_tls and (
+                type(value) is bool if key == "chain_available"
+                else type(value) is str and 0 < len(value) <= 256
+            )
+        }
         object.__setattr__(self, "tls_metadata", MappingProxyType(copied_tls))
         if not isinstance(self.redirect_dns_answers, (tuple, list)):
             raise TypeError("redirect_dns_answers must be a sequence")

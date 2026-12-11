@@ -155,9 +155,18 @@ class DisclosureEvaluator(CheckEvaluator):
     def _public_files(self, data):
         security = [item for item in data.public_file_results if item[1] == "security"]
         robots = [item for item in data.public_file_results if item[1] == "robots"]
-        present_security = sum(item[2] == "present" for item in security)
-        uncertain = sum(item[2] == "unknown" for item in data.public_file_results)
-        robots_present = any(item[2] == "present" for item in robots)
+        def valid_present(item):
+            return type(item[0]) is int and item[0] == 200 and item[2] == "present" and item[3] == "text/plain"
+
+        def valid_absence(item):
+            return item[0] in (404, 410) and item[2] == "not_found"
+
+        present_security = sum(valid_present(item) for item in security)
+        uncertain = sum(
+            not (valid_present(item) or valid_absence(item))
+            for item in data.public_file_results
+        )
+        robots_present = any(valid_present(item) for item in robots)
         if present_security:
             return self._result("passed", "info", "high",
                                 f"تم رصد ملف security.txt صالح النوع في {present_security} من موضعين ثابتين.",

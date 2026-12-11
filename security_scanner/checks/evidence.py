@@ -78,16 +78,25 @@ class EvidenceCollection:
         if not isinstance(self.cors_headers, Mapping):
             raise TypeError("cors_headers must be a mapping")
         normalized_cors = {}
+        cors_count = 0
+        cors_bytes = 0
         for name, values in self.cors_headers.items():
             if not isinstance(name, str) or name.lower() not in {
                 "access-control-allow-origin", "access-control-allow-credentials",
                 "access-control-allow-methods", "access-control-allow-headers", "vary",
             }:
                 raise ValueError("cors_headers contains an unsupported header")
-            if isinstance(values, str): values = (values,)
+            if isinstance(values, str):
+                values = (values,)
             if not isinstance(values, (tuple, list)) or not all(isinstance(v, str) for v in values):
                 raise TypeError("CORS header values must be string sequences")
-            normalized_cors.setdefault(name.lower(), []).extend(values)
+            key = name.lower()
+            normalized_cors.setdefault(key, []).extend(values)
+            for value in values:
+                cors_count += 1
+                cors_bytes += response_header_size_bytes(name, value)
+                if cors_count > MAX_RESPONSE_HEADER_COUNT or cors_bytes > MAX_RESPONSE_HEADER_BYTES:
+                    raise ValueError("CORS evidence exceeds response header limits")
         if normalized_cors and self.cors_probe_available is not True:
             raise ValueError("CORS headers require available probe evidence")
         object.__setattr__(self, "cors_headers", MappingProxyType({k: tuple(v) for k, v in normalized_cors.items()}))
@@ -97,6 +106,8 @@ class EvidenceCollection:
             raise TypeError("redirect_evidence_available must be a bool or None")
         if self.redirect_location_values and self.redirect_evidence_available is not True:
             raise ValueError("redirect location values require available evidence")
+        if len(self.redirect_location_values) > MAX_RESPONSE_HEADER_COUNT or any(len(v) > 8192 for v in self.redirect_location_values):
+            raise ValueError("redirect_location_values exceed limits")
         object.__setattr__(self, "redirect_location_values", tuple(self.redirect_location_values))
         if self.redirect_request_url is not None and (not isinstance(self.redirect_request_url, str) or len(self.redirect_request_url) > 2048):
             raise ValueError("redirect_request_url must be a bounded string or None")
@@ -191,7 +202,14 @@ class EvidenceCollection:
         if not isinstance(self.tls_metadata, Mapping):
             raise TypeError("tls_metadata must be a mapping")
         allowed_tls = {"version", "cipher", "not_before", "not_after", "chain_available"}
-        copied_tls = {key: value for key, value in self.tls_metadata.items() if key in allowed_tls}
+        copied_tls = {
+            key: value
+            for key, value in self.tls_metadata.items()
+            if key in allowed_tls and (
+                type(value) is bool if key == "chain_available"
+                else type(value) is str and 0 < len(value) <= 256
+            )
+        }
         object.__setattr__(self, "tls_metadata", MappingProxyType(copied_tls))
         if not isinstance(self.redirect_dns_answers, (tuple, list)):
             raise TypeError("redirect_dns_answers must be a sequence")

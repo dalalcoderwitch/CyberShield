@@ -59,8 +59,31 @@ class DisclosureEvidence:
             raise ValueError("unsupported source-map evidence state")
         if self.server_headers_available is not None and type(self.server_headers_available) is not bool:
             raise TypeError("server_headers_available must be bool or None")
-        if not 0 <= self.request_count <= 13:
+        if type(self.request_count) is not int or not 0 <= self.request_count <= 13:
             raise ValueError("Disclosure request count exceeds its per-scan bound")
+        for name, limit in (
+            ("sensitive_results", 6),
+            ("directory_results", 2),
+            ("public_file_results", 3),
+            ("server_header_names", len(SERVER_HEADER_NAMES)),
+            ("server_info_types", 5),
+            ("error_patterns", 4),
+        ):
+            values = getattr(self, name)
+            if not isinstance(values, (tuple, list)):
+                raise TypeError("Disclosure observations must be sequences")
+            if len(values) > limit:
+                raise ValueError("Disclosure observations exceed their scope")
+            object.__setattr__(self, name, tuple(values))
+
+        if sum(item[1] == "security" for item in self.public_file_results
+               if isinstance(item, tuple) and len(item) == 4) > 2:
+            raise ValueError("Too many security-file observations")
+
+        if sum(item[1] == "robots" for item in self.public_file_results
+               if isinstance(item, tuple) and len(item) == 4) > 1:
+            raise ValueError("Too many robots-file observations")
+
         allowed_patterns = {"stack_trace", "internal_path", "sql_error", "framework_debug"}
         if not set(self.error_patterns) <= allowed_patterns:
             raise ValueError("unsupported error signature category")
@@ -282,7 +305,7 @@ def _unique_map_fields(pairs):
 
 
 def _source_map_shape(data, depth):
-    if depth > 8 or not isinstance(data, dict) or data.get("version") != 3:
+    if depth > 8 or not isinstance(data, dict) or type(data.get("version")) is not int or data.get("version") != 3:
         return False
     if "sections" not in data:
         sources = data.get("sources")

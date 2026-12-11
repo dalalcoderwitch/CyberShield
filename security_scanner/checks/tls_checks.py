@@ -43,6 +43,11 @@ class TLSMetadataEvaluator(CheckEvaluator):
             start, expiry = _parse_asn1_date(md.get("not_before")), _parse_asn1_date(md.get("not_after"))
             if start is None or expiry is None:
                 return self._not_verified_result(self.definition.title, "بيانات تاريخ صلاحية الشهادة غير متاحة أو غير قابلة للتحليل.")
+            if start >= expiry:
+                return self._not_verified_result(
+                    self.definition.title,
+                    "Certificate validity dates are contradictory.",
+                )
             now = datetime.now(timezone.utc)
             if start > now:
                 return CheckResult(cid, self.definition.title, "warning", "high", "high", "تاريخ بدء الشهادة ما زال في المستقبل وفق الدليل المرصود.", "الشهادة غير صالحة بعد.", "تحقق من إصدار الشهادة ووقت النظام.", ())

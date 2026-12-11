@@ -1031,6 +1031,8 @@ def scan_target(
         findings.extend(result.to_dict() for result in response_results)
         findings.extend(_selected_dns_policy_findings(
             selected_dns, selected_target, selected_target_error, deadline, takeover_hostname=selected_dns_diagnostics.get("takeover_hostname")))
+        if any(finding["check_id"] not in _SELECTABLE_CHECK_IDS for finding in findings):
+            raise ValueError("Unregistered findings cannot be reported")
         selected_findings = [finding for finding in findings if finding["check_id"] in selected_checks]
         by_id = {finding["check_id"]: finding for finding in selected_findings}
         if len(by_id) != len(selected_findings):
