@@ -780,6 +780,7 @@ def scan_target(
         # Cache reuses the original response; no collection or network operation.
         expanded_results = tuple(expanded_results) + evaluate_cache_evidence(
             EvidenceCollection(
+                connection_error=error,
                 http_status=status_code if error is None else None,
                 _headers=headers if error is None else {},
                 cookie_evidence_available=cookie_evidence.get("available") if error is None else None,

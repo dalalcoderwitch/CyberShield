@@ -33,6 +33,22 @@ class ReferrerPolicyEvaluator(CheckEvaluator):
     """Evaluate the recognized Referrer-Policy value conservatively."""
 
     def _evaluate(self, evidence):
+
+        if evidence.http_status is None and evidence.connection_error in {
+            "timeout", "connection", "dns_timeout",
+            "dns_capacity", "dns_error", "internal",
+        }:
+            return CheckResult(
+                check_id=self.definition.check_id,
+                title='\u0633\u064a\u0627\u0633\u0629 \u0627\u0644\u0625\u062d\u0627\u0644\u0629 (Referrer-Policy)',
+                status="error",
+                severity="info",
+                confidence="low",
+                evidence="HTTP response collection failed.",
+                explanation="An operational failure prevented evaluation.",
+                recommendation="Retry after resolving the collection failure.",
+                limitations=("No security conclusion was established.",),
+            )
         if evidence.http_status is None:
             return self._not_verified_result(
                 title="سياسة الإحالة (Referrer-Policy)",
@@ -448,6 +464,22 @@ class PermissionsPolicyEvaluator(CheckEvaluator):
     """Conservatively inspect the HTTP Structured Fields dictionary."""
 
     def _evaluate(self, evidence):
+
+        if evidence.http_status is None and evidence.connection_error in {
+            "timeout", "connection", "dns_timeout",
+            "dns_capacity", "dns_error", "internal",
+        }:
+            return CheckResult(
+                check_id=self.definition.check_id,
+                title='\u0633\u064a\u0627\u0633\u0629 \u0635\u0644\u0627\u062d\u064a\u0627\u062a \u0627\u0644\u0645\u062a\u0635\u0641\u062d (Permissions-Policy)',
+                status="error",
+                severity="info",
+                confidence="low",
+                evidence="HTTP response collection failed.",
+                explanation="An operational failure prevented evaluation.",
+                recommendation="Retry after resolving the collection failure.",
+                limitations=("No security conclusion was established.",),
+            )
         title = (
             "\u0633\u064a\u0627\u0633\u0629 "
             "\u0635\u0644\u0627\u062d\u064a\u0627\u062a "

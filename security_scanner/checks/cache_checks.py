@@ -160,6 +160,22 @@ class CacheSecurityEvaluator(CheckEvaluator):
     """Evaluate cache directives without inferring response sensitivity."""
 
     def _evaluate(self, evidence):
+
+        if evidence.http_status is None and evidence.connection_error in {
+            "timeout", "connection", "dns_timeout",
+            "dns_capacity", "dns_error", "internal",
+        }:
+            return CheckResult(
+                check_id=self.definition.check_id,
+                title='\u0623\u0645\u0627\u0646 \u0627\u0644\u062a\u062e\u0632\u064a\u0646 \u0627\u0644\u0645\u0624\u0642\u062a (Cache Security)',
+                status="error",
+                severity="info",
+                confidence="low",
+                evidence="HTTP response collection failed.",
+                explanation="An operational failure prevented evaluation.",
+                recommendation="Retry after resolving the collection failure.",
+                limitations=("No security conclusion was established.",),
+            )
         result = self._evaluate_cache_control(evidence)
         if evidence.http_status is None:
             return result
