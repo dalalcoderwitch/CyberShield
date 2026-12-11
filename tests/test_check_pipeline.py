@@ -165,7 +165,7 @@ def test_failed_connection_does_not_create_response_evidence():
         ("cache_security", CacheSecurityEvaluator),
     ],
 )
-def test_failed_http_context_produces_not_verified_findings(
+def test_failed_http_context_produces_operational_error_findings(
     check_id,
     evaluator_type,
 ):
@@ -180,7 +180,7 @@ def test_failed_http_context_produces_not_verified_findings(
 
     result = evaluator.evaluate(evidence)
 
-    assert result.status == "not_verified"
+    assert result.status == "error"
     assert result.severity == "info"
     assert result.confidence == "low"
     assert "HTTP" in result.evidence

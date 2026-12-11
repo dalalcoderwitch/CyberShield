@@ -35,7 +35,7 @@ def test_response_runner_evaluates_three_checks_from_one_response():
     )
 
 
-def test_response_runner_returns_not_verified_without_http_response():
+def test_response_runner_returns_error_on_http_timeout():
     context = CheckContext(
         safe_target_url="https://example.com",
         connection_error="timeout",
@@ -45,7 +45,7 @@ def test_response_runner_returns_not_verified_without_http_response():
 
     assert len(results) == 3
     assert all(
-        result.status == "not_verified"
+        result.status == "error"
         for result in results
     )
 

@@ -459,7 +459,7 @@ def test_timeout_is_reported_without_false_success(monkeypatch):
     [
         ("dns_timeout", "error", "info", "high"),
         ("dns_error", "error", "info", "high"),
-        ("dns_capacity", "skipped", "info", "low"),
+        ("dns_capacity", "error", "info", "low"),
     ],
 )
 def test_dns_resolution_errors_are_reported_accurately(

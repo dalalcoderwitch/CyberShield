@@ -284,7 +284,7 @@ def test_takeover_limits_and_errors_release_capacity_without_leaking(monkeypatch
     monkeypatch.setattr(takeover, "_DNS_TXT_LOOKUP_SLOTS", SimpleNamespace(acquire=acquire, release=lambda: released.append(True)))
     monkeypatch.setattr(takeover.dns.resolver, "Resolver", lambda **kwargs: SimpleNamespace(resolve=resolve))
     result = takeover.evaluate_takeover_domain("scan.example.com", deadline=0 if reason == "deadline" else None)
-    assert result.status == ("skipped" if reason == "capacity" else "error")
+    assert result.status == "error"
     assert len(calls) == (1 if reason in {"timeout", "exception"} else 0)
     assert len(released) == (1 if reason in {"timeout", "exception"} else 0)
     assert "PRIVATE_RESOLVER_MARKER_819" not in repr(result.to_dict())

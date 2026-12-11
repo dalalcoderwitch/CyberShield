@@ -117,7 +117,7 @@ def test_expanded_report_contains_30_findings_from_one_response(monkeypatch):
     assert report["summary"]["total"] == 30
 
 
-def test_expanded_findings_are_not_verified_without_response(monkeypatch):
+def test_expanded_findings_distinguish_timeout_from_missing_evidence(monkeypatch):
     install_mock_response(
         monkeypatch,
         (None, {}, "timeout"),
@@ -142,7 +142,7 @@ def test_expanded_findings_are_not_verified_without_response(monkeypatch):
         "tls_protocol_config",
     }
     for item in expanded_findings:
-        expected = "error" if item["check_id"] in tls_ids else "not_verified"
+        expected = "error" if item["check_id"] in (tls_ids | {"header_referrer_policy", "header_permissions_policy"}) else "not_verified"
         assert item["status"] == expected, item["check_id"]
 
 
@@ -186,7 +186,7 @@ def test_expanded_option_rejects_non_boolean_before_http(monkeypatch):
     ((200, {}, None), "not_verified"),
     ((200, {"Cache-Control": "public, max-age=3600"}, None), "not_verified"),
     ((200, {"Cache-Control": "no-store=invalid"}, None), "not_verified"),
-    ((None, {}, "timeout"), "not_verified"),
+    ((None, {}, "timeout"), "error"),
 ])
 def test_cache_report_uses_existing_response_once(monkeypatch, response, expected):
     calls = install_mock_response(monkeypatch, response)
@@ -454,7 +454,7 @@ def test_takeover_evaluator_failure_is_isolated_and_sanitized(monkeypatch, caplo
     assert len(calls) == 1
     assert len(findings) == len(report["findings"]) == 30
     assert findings["subdomain_takeover_indicators"]["status"] == "error"
-    assert findings["cache_security"]["status"] == "not_verified"
+    assert findings["cache_security"]["status"] == "error"
     assert "PRIVATE_TAKEOVER_EXCEPTION_819" not in repr(report) + caplog.text
 
 
