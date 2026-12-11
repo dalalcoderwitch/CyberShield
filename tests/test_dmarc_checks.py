@@ -481,7 +481,7 @@ def test_collect_dmarc_does_not_match_lowercase_version(monkeypatch):
     [
         ("not_applicable", "skipped"),
         ("invalid_target", "not_verified"),
-        ("dns_capacity", "skipped"),
+        ("dns_capacity", "error"),
         ("timeout", "error"),
         ("dns_error", "error"),
         ("oversized_response", "not_verified"),

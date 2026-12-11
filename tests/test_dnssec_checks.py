@@ -467,7 +467,7 @@ def test_collect_dnssec_releases_capacity_after_resolver_failure(
     [
         ("not_applicable", "skipped"),
         ("invalid_target", "not_verified"),
-        ("dns_capacity", "skipped"),
+        ("dns_capacity", "error"),
         ("timeout", "error"),
         ("dns_error", "error"),
         ("oversized_response", "not_verified"),

@@ -206,7 +206,10 @@ def evaluate_takeover_evidence(evidence):
             f"An attributable chain of {evidence.cname_count} CNAME record(s) "
             "terminates in a resolver NXDOMAIN response: potential dangling-DNS indicator only."
         )
-    elif state in {"ip_target", "dns_capacity"}:
+    elif state == "dns_capacity":
+        status = "error"
+        observation = "DNS capacity was unavailable."
+    elif state == "ip_target":
         status = "skipped"
         observation = "IP target is not applicable." if state == "ip_target" else "DNS capacity was unavailable."
     elif state in {"timeout", "dns_error"}:

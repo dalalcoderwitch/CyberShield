@@ -541,7 +541,7 @@ def scan_target(
             )
 
         elif error == "dns_capacity":
-            https_status = "skipped"
+            https_status = "error"
             https_severity = "info"
             https_confidence = "low"
             explanation = (

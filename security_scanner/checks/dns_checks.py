@@ -418,7 +418,7 @@ class SPFCheckEvaluator:
 
         if state == "dns_capacity":
             return self._result(
-                "skipped", "info", "low",
+                "error", "info", "low",
                 "لم تتوفر سعة تنفيذ لاستعلام SPF.",
                 "تم تجاوز استعلام SPF بدلاً من الانتظار خارج حدود السعة.",
                 "أعيدي الفحص لاحقاً.",
@@ -897,7 +897,7 @@ class DMARCCheckEvaluator:
 
         if state == "dns_capacity":
             return self._result(
-                "skipped", "info", "low",
+                "error", "info", "low",
                 'DMARC DNS capacity was unavailable.',
                 'The bounded DNS concurrency limit prevented collection.',
                 'Retry when capacity is available.',

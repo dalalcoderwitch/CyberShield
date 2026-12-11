@@ -251,7 +251,7 @@ def test_collect_spf_rejects_oversized_txt_value(monkeypatch):
         (SPFEvidence("no_spf"), "warning", "low"),
         (SPFEvidence("timeout"), "error", "info"),
         (SPFEvidence("dns_error"), "error", "info"),
-        (SPFEvidence("dns_capacity"), "skipped", "info"),
+        (SPFEvidence("dns_capacity"), "error", "info"),
         (SPFEvidence("invalid_target"), "not_verified", "info"),
         (SPFEvidence("not_applicable"), "skipped", "info"),
         (

@@ -384,7 +384,7 @@ class DNSSECCheckEvaluator:
 
         if state == "dns_capacity":
             return self._result(
-                "skipped", "info", "low",
+                "error", "info", "low",
                 "No shared DNS lookup capacity was available.",
                 "The DNSSEC query was skipped rather than queued.",
                 "Retry the scan later.",
