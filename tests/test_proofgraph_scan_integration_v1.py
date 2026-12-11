@@ -145,7 +145,7 @@ def test_default_scan_does_not_start_active_probe(
 
     data = report_module.scan_target(
         TARGET,
-        include_expanded_checks=True,
+        include_expanded_checks=True, authorization_confirmed=True,
     )
 
     assert data["status"] == "completed"
@@ -182,7 +182,7 @@ def test_real_discovery_produces_optional_proofgraph(
 
     baseline = report_module.scan_target(
         TARGET,
-        include_expanded_checks=True,
+        include_expanded_checks=True, authorization_confirmed=True,
     )
     active = active_scan()
 

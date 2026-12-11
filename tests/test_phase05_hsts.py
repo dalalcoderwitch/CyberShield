@@ -24,7 +24,7 @@ def test_hsts_observation(case):
 @pytest.mark.parametrize("error", ["invalid", "not_allowed", "timeout", "connection", "dns_timeout"])
 def test_failed_shared_collection_cannot_produce_a_security_verdict(error):
     with patch("security_scanner.report._safe_get_response", return_value=(None, {}, error)):
-        report = scan_target("https://fixture.invalid/", include_expanded_checks=True,
+        report = scan_target("https://fixture.invalid/", include_expanded_checks=True, authorization_confirmed=True,
                              include_assessment_v1=True)
     assessment = report["assessment_v1"]
     assert len({row["check_id"] for row in assessment["results"]}) == 30

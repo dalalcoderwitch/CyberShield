@@ -233,7 +233,7 @@ def test_expanded_report_evaluates_tls_metadata_from_scanner_connection(monkeypa
         dns.resolver.Resolver, "resolve", offline_dns_resolve
     )
 
-    report = scan_target("https://example.com", include_expanded_checks=True)
+    report = scan_target("https://example.com", include_expanded_checks=True, authorization_confirmed=True)
     findings = {item["check_id"]: item for item in report["findings"]}
 
     assert findings["tls_protocol_config"]["status"] == "passed"
@@ -346,7 +346,7 @@ def test_shared_header_evidence_reaches_expanded_findings_and_summary(monkeypatc
 
     report = scan_target(
         "https://example.com",
-        include_expanded_checks=True,
+        include_expanded_checks=True, authorization_confirmed=True,
     )
     findings = report["findings"]
     by_id = {item["check_id"]: item for item in findings}

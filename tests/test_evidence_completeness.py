@@ -93,11 +93,9 @@ def test_partial_referring_document_cannot_qualify_source_map_absence():
 
 
 def test_every_registered_check_has_an_explicit_collection_disposition():
-    unsupported = {"sensitive_file_exposure", "source_maps_exposure", "directory_listing",
-                   "subdomain_takeover_indicators"}
     registered = {definition.check_id for definition in CHECK_DEFINITIONS}
-    assert _SELECTABLE_CHECK_IDS.isdisjoint(unsupported)
-    assert _SELECTABLE_CHECK_IDS | unsupported == registered
+    assert len(registered) == 30
+    assert _SELECTABLE_CHECK_IDS == registered
 
 
 @pytest.mark.parametrize("reference", ["/demo.js?", "/demo.js?v=1", "/demo.js?x=1#section"])

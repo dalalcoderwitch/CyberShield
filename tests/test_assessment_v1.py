@@ -194,7 +194,7 @@ def test_tls_metadata_uses_transport_verification_independent_of_http(
         return http_status, {}, error
 
     monkeypatch.setattr("security_scanner.report._safe_get_response", response)
-    report = scan_target("https://fixture.invalid", include_expanded_checks=True, include_assessment_v1=True)
+    report = scan_target("https://fixture.invalid", include_expanded_checks=True, authorization_confirmed=True, include_assessment_v1=True)
     observed = result(report["assessment_v1"], "tls_protocol_config")
     assert observed["security_verdict"] == expected
     if error:

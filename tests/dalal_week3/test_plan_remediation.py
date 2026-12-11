@@ -298,7 +298,7 @@ def test_expanded_version_and_counts_preserve_default_contract(monkeypatch):
         return 200, {"Cache-Control": "no-store", "Vary": "Cookie"}, None
     monkeypatch.setattr(report, "_safe_get_response", original)
     default = report.scan_target("https://example.com/path?SECRET")
-    expanded = report.scan_target("https://example.com/path?SECRET", include_expanded_checks=True)
+    expanded = report.scan_target("https://example.com/path?SECRET", include_expanded_checks=True, authorization_confirmed=True)
     assert len(calls) == 2
     assert set(default) == {"scan_id", "status", "target_url", "scanned_at", "engine_version",
                             "http_status", "summary", "findings", "limitations", "notice"}

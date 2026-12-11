@@ -1542,7 +1542,7 @@ Sydvx0FeNWmqPBhmlaj0SqH0
         disclosure_mode["enabled"] = True
         integrated_report = report_module.scan_target(
             integrated_url,
-            include_expanded_checks=True,
+            include_expanded_checks=True, authorization_confirmed=True,
         )
         report_findings = {
             item["check_id"]: item
@@ -1606,7 +1606,7 @@ Sydvx0FeNWmqPBhmlaj0SqH0
         redirect_mode["enabled"] = True
         redirect_report = report_module.scan_target(
             integrated_url,
-            include_expanded_checks=True,
+            include_expanded_checks=True, authorization_confirmed=True,
         )
         redirect_findings = {item["check_id"]: item for item in redirect_report["findings"]}
         assert redirect_findings["open_redirect"]["status"] == "warning"
@@ -1621,7 +1621,7 @@ Sydvx0FeNWmqPBhmlaj0SqH0
         error_mode["enabled"] = True
         error_report = report_module.scan_target(
             integrated_url,
-            include_expanded_checks=True,
+            include_expanded_checks=True, authorization_confirmed=True,
         )
         error_findings = {item["check_id"]: item for item in error_report["findings"]}
         assert error_report["http_status"] == 500
@@ -1650,7 +1650,7 @@ Sydvx0FeNWmqPBhmlaj0SqH0
         timeout_report = scan_target(
             timeout_url,
             resolved_target=timeout_target,
-            include_expanded_checks=True,
+            include_expanded_checks=True, authorization_confirmed=True,
             deadline=time.monotonic() + 1,
         )
         timeout_finding = next(

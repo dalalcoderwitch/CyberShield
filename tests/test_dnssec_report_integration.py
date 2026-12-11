@@ -86,7 +86,7 @@ def test_dnssec_is_added_once_using_validated_hostname(monkeypatch):
     report = report_module.scan_target(
         "https://example.com/",
         deadline=123.0,
-        include_expanded_checks=True,
+        include_expanded_checks=True, authorization_confirmed=True,
     )
 
     findings = [
@@ -123,7 +123,7 @@ def test_dnssec_does_not_query_without_validated_target(monkeypatch):
 
     report = report_module.scan_target(
         "https://example.com/",
-        include_expanded_checks=True,
+        include_expanded_checks=True, authorization_confirmed=True,
     )
 
     findings = {
@@ -156,7 +156,7 @@ def test_dnssec_failure_does_not_abort_other_findings(monkeypatch):
 
     report = report_module.scan_target(
         "https://example.com/",
-        include_expanded_checks=True,
+        include_expanded_checks=True, authorization_confirmed=True,
     )
 
     findings = {

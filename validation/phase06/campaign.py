@@ -151,7 +151,7 @@ def observe_report(case):
             install_report_doubles(stack, evidence["supplemental"])
             if "supplemental" in evidence else set()
         )
-        report = scan_target(target_url, include_assessment_v1=True, include_expanded_checks=True)
+        report = scan_target(target_url, include_assessment_v1=True, include_expanded_checks=True, authorization_confirmed=True)
     if pending_queries:
         raise AssertionError(f"Fixture DNS answers were not consumed: {sorted(pending_queries)}")
     report = json.loads(json.dumps(report))

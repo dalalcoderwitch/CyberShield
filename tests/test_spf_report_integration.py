@@ -82,7 +82,7 @@ def test_spf_is_added_once_using_validated_hostname(monkeypatch):
     report = report_module.scan_target(
         "https://example.com/",
         deadline=123.0,
-        include_expanded_checks=True,
+        include_expanded_checks=True, authorization_confirmed=True,
     )
 
     spf_findings = [
@@ -118,7 +118,7 @@ def test_spf_is_not_queried_without_validated_target(monkeypatch):
 
     report = report_module.scan_target(
         "https://example.com/",
-        include_expanded_checks=True,
+        include_expanded_checks=True, authorization_confirmed=True,
     )
 
     spf = next(
@@ -150,7 +150,7 @@ def test_spf_failure_does_not_abort_other_expanded_findings(monkeypatch):
 
     report = report_module.scan_target(
         "https://example.com/",
-        include_expanded_checks=True,
+        include_expanded_checks=True, authorization_confirmed=True,
     )
     findings = {
         item["check_id"]: item

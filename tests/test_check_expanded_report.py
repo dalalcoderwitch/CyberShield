@@ -101,7 +101,7 @@ def test_expanded_report_contains_30_findings_from_one_response(monkeypatch):
 
     report = report_module.scan_target(
         TARGET_URL,
-        include_expanded_checks=True,
+        include_expanded_checks=True, authorization_confirmed=True,
     )
 
     findings = report["findings"]
@@ -125,7 +125,7 @@ def test_expanded_findings_distinguish_timeout_from_missing_evidence(monkeypatch
 
     report = report_module.scan_target(
         TARGET_URL,
-        include_expanded_checks=True,
+        include_expanded_checks=True, authorization_confirmed=True,
     )
 
     expanded_findings = [
@@ -160,7 +160,7 @@ def test_expanded_report_does_not_expose_raw_header_values(monkeypatch):
 
     report = report_module.scan_target(
         TARGET_URL,
-        include_expanded_checks=True,
+        include_expanded_checks=True, authorization_confirmed=True,
     )
 
     assert secret not in repr(report["findings"])
@@ -190,7 +190,7 @@ def test_expanded_option_rejects_non_boolean_before_http(monkeypatch):
 ])
 def test_cache_report_uses_existing_response_once(monkeypatch, response, expected):
     calls = install_mock_response(monkeypatch, response)
-    report = report_module.scan_target(TARGET_URL, include_expanded_checks=True)
+    report = report_module.scan_target(TARGET_URL, include_expanded_checks=True, authorization_confirmed=True)
     cache = [item for item in report["findings"] if item["check_id"] == "cache_security"]
     assert len(calls) == len(cache) == 1
     assert cache[0]["status"] == expected
@@ -206,14 +206,14 @@ def test_cache_failure_is_isolated_in_expanded_report(monkeypatch, caplog):
 
     secret = "CACHE_EXCEPTION_SECRET"
     calls = install_mock_response(monkeypatch, (200, {"Cache-Control": "no-store"}, None))
-    baseline = report_module.scan_target(TARGET_URL, include_expanded_checks=True)
+    baseline = report_module.scan_target(TARGET_URL, include_expanded_checks=True, authorization_confirmed=True)
     calls.clear()
 
     def fail(self, evidence):
         raise RuntimeError(secret)
 
     monkeypatch.setattr(CacheSecurityEvaluator, "_evaluate", fail)
-    report = report_module.scan_target(TARGET_URL, include_expanded_checks=True)
+    report = report_module.scan_target(TARGET_URL, include_expanded_checks=True, authorization_confirmed=True)
     findings = {item["check_id"]: item for item in report["findings"]}
     assert len(calls) == 1
     assert len(findings) == len(report["findings"]) == 30
@@ -294,7 +294,7 @@ def test_dnssec_mocked_messages_reach_report_without_claiming_validation(monkeyp
     monkeypatch.setattr(report_module, "evaluate_spf_domain", lambda *args, **kwargs: other_dns_result("dns_spf"))
     monkeypatch.setattr(report_module, "evaluate_dmarc_domain", lambda *args, **kwargs: other_dns_result("dns_dmarc"))
 
-    report = report_module.scan_target("https://www.example.com/", include_expanded_checks=True)
+    report = report_module.scan_target("https://www.example.com/", include_expanded_checks=True, authorization_confirmed=True)
     findings = [item for item in report["findings"] if item["check_id"] == "dnssec"]
     assert len(findings) == 1
     assert findings[0]["status"] == expected
@@ -352,7 +352,7 @@ def test_takeover_unresolved_hostname_gets_dns_only_diagnostic(monkeypatch, capl
     for operation in ("_safe_cors_preflight", "_safe_http_redirect_probe", "_collect_disclosure_evidence"):
         monkeypatch.setattr(report_module, operation, lambda *args, **kwargs: pytest.fail("HTTP probe attempted for unresolved target"))
 
-    report = report_module.scan_target("https://scan.example.com/private?secret=PRIVATE_URL_819", include_expanded_checks=True)
+    report = report_module.scan_target("https://scan.example.com/private?secret=PRIVATE_URL_819", include_expanded_checks=True, authorization_confirmed=True)
     results = {item["check_id"]: item for item in report["findings"]}
     assert report["http_status"] is None
     assert len(results) == len(report["findings"]) == report["summary"]["total"] == 30
@@ -394,7 +394,7 @@ def test_takeover_rejected_or_inconsistent_targets_never_gain_dns_eligibility(mo
     monkeypatch.setattr(scanner, "_resolve_dns_with_status", lambda *args, **kwargs: (answers, resolution_error))
     monkeypatch.setattr(takeover.dns.resolver, "Resolver", lambda **kwargs: pytest.fail("Rejected hostname entered diagnostic DNS path"))
     monkeypatch.setattr(scanner.requests, "Session", lambda: pytest.fail("HTTP connection attempted"))
-    report = report_module.scan_target(url, include_expanded_checks=True)
+    report = report_module.scan_target(url, include_expanded_checks=True, authorization_confirmed=True)
     result = next(item for item in report["findings"] if item["check_id"] == "subdomain_takeover_indicators")
     assert result["status"] == "not_verified"
     assert report["http_status"] is None
@@ -437,7 +437,7 @@ def test_takeover_valid_target_adds_one_dns_query_and_no_http_requests(monkeypat
                            recommendation="Fixture", limitations=("Fixture",))
     for function, check_id in (("evaluate_spf_domain", "dns_spf"), ("evaluate_dmarc_domain", "dns_dmarc"), ("evaluate_dnssec_domain", "dnssec")):
         monkeypatch.setattr(report_module, function, lambda *args, _id=check_id, **kwargs: unchanged_dns(_id))
-    report = report_module.scan_target("https://scan.example.com/", include_expanded_checks=True)
+    report = report_module.scan_target("https://scan.example.com/", include_expanded_checks=True, authorization_confirmed=True)
     assert http_calls == ["https://93.184.216.34:443/"]
     assert dns_calls == [("scan.example.com.", "A")]
     result = next(item for item in report["findings"] if item["check_id"] == "subdomain_takeover_indicators")
@@ -449,7 +449,7 @@ def test_takeover_evaluator_failure_is_isolated_and_sanitized(monkeypatch, caplo
     def fail(*args, **kwargs):
         raise RuntimeError("PRIVATE_TAKEOVER_EXCEPTION_819")
     monkeypatch.setattr(report_module, "evaluate_takeover_domain", fail)
-    report = report_module.scan_target(TARGET_URL, include_expanded_checks=True)
+    report = report_module.scan_target(TARGET_URL, include_expanded_checks=True, authorization_confirmed=True)
     findings = {item["check_id"]: item for item in report["findings"]}
     assert len(calls) == 1
     assert len(findings) == len(report["findings"]) == 30
@@ -504,7 +504,7 @@ def test_correlation_failure_does_not_break_report(monkeypatch):
         raise RuntimeError("SECRET")
     monkeypatch.setattr(correlation, "correlate_findings", fail)
     install_mock_response(monkeypatch, (200, {}, None))
-    report = report_module.scan_target(TARGET_URL, include_expanded_checks=True)
+    report = report_module.scan_target(TARGET_URL, include_expanded_checks=True, authorization_confirmed=True)
     assert report["correlations"] == []
     assert report["summary"]["total"] == len(report["findings"]) == 30
     assert "SECRET" not in str(report)
@@ -531,7 +531,7 @@ def test_passive_sql_report_reuses_original_sanitized_evidence(monkeypatch):
     monkeypatch.setattr(report_module, "evaluate_dmarc_domain", lambda *a, **k: (_ for _ in ()).throw(ValueError()))
     monkeypatch.setattr(report_module, "evaluate_dnssec_domain", lambda *a, **k: (_ for _ in ()).throw(ValueError()))
     monkeypatch.setattr(report_module, "evaluate_takeover_domain", lambda *a, **k: (_ for _ in ()).throw(ValueError()))
-    report = report_module.scan_target(TARGET_URL, include_expanded_checks=True)
+    report = report_module.scan_target(TARGET_URL, include_expanded_checks=True, authorization_confirmed=True)
     results = {r["check_id"]: r for r in report["findings"]}
     assert results["sqli_passive_indicators"]["status"] == "warning"
     assert results["xss_passive_indicators"]["status"] == "not_verified"

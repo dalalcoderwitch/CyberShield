@@ -172,7 +172,7 @@ def test_provider_result_reaches_30_check_report_without_http_for_unresolved_tar
         raise dns.resolver.NXDOMAIN(qnames=[qname], responses={qname: response(
             (("scan.example.com.", "PRIVATE.azurewebsites.net."),))})
     monkeypatch.setattr(takeover.dns.resolver, "Resolver", lambda **k: SimpleNamespace(resolve=resolve))
-    result = report.scan_target("https://scan.example.com/private?SECRET", include_expanded_checks=True)
+    result = report.scan_target("https://scan.example.com/private?SECRET", include_expanded_checks=True, authorization_confirmed=True)
     assert calls == [("scan.example.com.", "A")]
     assert len(result["findings"]) == result["summary"]["total"] == 30
     assert len({item["check_id"] for item in result["findings"]}) == 30

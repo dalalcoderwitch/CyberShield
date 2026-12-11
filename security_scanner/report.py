@@ -5,6 +5,9 @@ from urllib.parse import urlsplit, urlunsplit, urljoin
 from uuid import uuid4
 
 from .assessment import _selected_check_ids, build_assessment
+from .checks.execution_policy import (
+    SUPPLEMENTAL_DISCLOSURE_IDS, build_execution_plan,
+)
 from .scanner import _safe_get_response, _safe_http_redirect_probe, _safe_cors_preflight, _resolve_redirect_location_addresses, _collect_disclosure_evidence, check_security_headers
 from .scanner import _collect_public_security_files, _validate_resolved_target, resolve_target_with_status
 
@@ -77,7 +80,7 @@ HEADER_CHECKS = [
 ]
 
 _FOUNDATIONAL_CHECK_IDS = frozenset({"https_connection", *(item["check_id"] for item in HEADER_CHECKS)})
-_DNS_POLICY_CHECK_IDS = frozenset({"dns_spf", "dns_dmarc", "dnssec"})
+_DNS_POLICY_CHECK_IDS = frozenset({"dns_spf", "dns_dmarc", "dnssec", "subdomain_takeover_indicators"})
 _TLS_POLICY_CHECK_IDS = frozenset({"tls_certificate_expiry", "tls_certificate_chain", "tls_protocol_config"})
 _COOKIE_POLICY_CHECK_IDS = frozenset({"cookie_secure", "cookie_httponly", "cookie_samesite", "cache_security"})
 _PASSIVE_BODY_CHECK_IDS = frozenset({"error_information_disclosure", "xss_passive_indicators", "sqli_passive_indicators"})
@@ -86,7 +89,7 @@ _REDIRECT_POLICY_CHECK_IDS = frozenset({"http_to_https_redirect", "redirect_dest
 _INDEPENDENT_HTTPS_CHECK_IDS = frozenset({"cors_misconfiguration", "public_security_files"})
 _RESPONSE_POLICY_CHECK_IDS = _FOUNDATIONAL_CHECK_IDS | _TLS_POLICY_CHECK_IDS | _COOKIE_POLICY_CHECK_IDS | {
     "header_referrer_policy", "header_permissions_policy", "open_redirect",
-} | _PASSIVE_DISCLOSURE_CHECK_IDS
+} | _PASSIVE_DISCLOSURE_CHECK_IDS | SUPPLEMENTAL_DISCLOSURE_IDS
 _SELECTABLE_CHECK_IDS = (
     _RESPONSE_POLICY_CHECK_IDS | _DNS_POLICY_CHECK_IDS | _REDIRECT_POLICY_CHECK_IDS | _INDEPENDENT_HTTPS_CHECK_IDS
 )
@@ -285,18 +288,22 @@ def _collect_redirect_policy(target, deadline, http_probe, redirect_dns, *, reso
         redirect_dns["addresses"] = answers
 
 
-def _selected_dns_policy_findings(selected_checks, target, target_error, deadline):
+def _selected_dns_policy_findings(selected_checks, target, target_error, deadline, *, takeover_hostname=None):
     domain = target[1] if target is not None else None
     for check_id, title, evaluator in (
         ("dns_spf", "SPF policy", evaluate_spf_domain),
         ("dns_dmarc", "DMARC policy", evaluate_dmarc_domain),
         ("dnssec", "DNSSEC indicators", evaluate_dnssec_domain),
+        ("subdomain_takeover_indicators", "Passive subdomain takeover indicators", evaluate_takeover_domain),
     ):
         if check_id not in selected_checks:
             continue
         if target_error in {"invalid", "not_allowed"}:
             continue
         try:
+            if check_id == "subdomain_takeover_indicators" and target_error == "dns_error" and takeover_hostname:
+                yield evaluator(takeover_hostname, deadline=deadline).to_dict()
+                continue
             if target_error is None:
                 yield evaluator(domain, deadline=deadline).to_dict()
                 continue
@@ -347,12 +354,17 @@ def scan_target(
         raise TypeError("include_active_reflection must be a bool")
     if type(authorization_confirmed) is not bool:
         raise TypeError("authorization_confirmed must be a bool")
+    if check_ids is not None:
+        build_execution_plan(
+            check_ids,
+            authorization_confirmed=authorization_confirmed,
+        )
     selected_checks = normalize_execution_selection(check_ids)
     if selected_checks is not None and (include_expanded_checks or include_active_reflection):
         raise ValueError("Selected collection cannot be combined with expanded checks or active reflection")
     if include_active_reflection and not include_expanded_checks:
         raise ValueError("Active reflection requires expanded checks")
-    if include_active_reflection and not authorization_confirmed:
+    if include_expanded_checks and not authorization_confirmed:
         raise PermissionError("Explicit authorization required")
 
     scanned_at = datetime.now(timezone.utc).isoformat()
@@ -380,11 +392,18 @@ def scan_target(
     selected_redirect = (selected_checks or frozenset()) & _REDIRECT_POLICY_CHECK_IDS
     selected_independent_https = (selected_checks or frozenset()) & _INDEPENDENT_HTTPS_CHECK_IDS
     selected_target = selected_target_error = None
+    selected_dns_diagnostics = {}
     if selected_checks is not None:
         primary_options = {}
         if selected_dns or selected_redirect or selected_independent_https:
             if resolved_target is None:
-                selected_target, selected_target_error = resolve_target_with_status(target_url, deadline=deadline)
+                if "subdomain_takeover_indicators" in selected_dns:
+                    selected_target, selected_target_error = resolve_target_with_status(
+                        target_url, deadline=deadline,
+                        diagnostic_capture=selected_dns_diagnostics,
+                    )
+                else:
+                    selected_target, selected_target_error = resolve_target_with_status(target_url, deadline=deadline)
             else:
                 selected_target, selected_target_error = _validate_resolved_target(target_url, resolved_target)
             resolved_target = selected_target
@@ -399,10 +418,10 @@ def scan_target(
             primary_options["cookie_evidence_capture"] = cookie_evidence
         if "open_redirect" in selected_checks:
             primary_options["access_evidence_capture"] = access_evidence
-        if selected_checks & _PASSIVE_DISCLOSURE_CHECK_IDS:
+        if selected_checks & (_PASSIVE_DISCLOSURE_CHECK_IDS | SUPPLEMENTAL_DISCLOSURE_IDS):
             primary_options["validated_target_capture"] = validated_target
             primary_options["disclosure_evidence_capture"] = disclosure_capture
-            primary_options["disclosure_body_sample"] = bool(selected_checks & _PASSIVE_BODY_CHECK_IDS)
+            primary_options["disclosure_body_sample"] = bool(selected_checks & (_PASSIVE_BODY_CHECK_IDS | {"source_maps_exposure"}))
         if selected_target_error is None and selected_checks & _RESPONSE_POLICY_CHECK_IDS:
             status_code, headers, error = _safe_get_response(target_url, **primary_options)
     elif deadline is None:
@@ -962,11 +981,13 @@ def scan_target(
         )
 
     if selected_checks is not None:
-        if error is None and selected_checks & _PASSIVE_DISCLOSURE_CHECK_IDS:
+        if error is None and selected_checks & (_PASSIVE_DISCLOSURE_CHECK_IDS | SUPPLEMENTAL_DISCLOSURE_IDS):
             try:
                 disclosure_evidence = _collect_disclosure_evidence(
                     validated_target.get("target"), status_code, disclosure_capture,
-                    deadline=deadline, include_supplemental=False,
+                    deadline=deadline,
+                    include_supplemental=bool(selected_checks & SUPPLEMENTAL_DISCLOSURE_IDS),
+                    selected_groups=frozenset(selected_checks & SUPPLEMENTAL_DISCLOSURE_IDS),
                 )
             except Exception:
                 disclosure_capture.clear()
@@ -1009,8 +1030,7 @@ def scan_target(
         )
         findings.extend(result.to_dict() for result in response_results)
         findings.extend(_selected_dns_policy_findings(
-            selected_dns, selected_target, selected_target_error, deadline,
-        ))
+            selected_dns, selected_target, selected_target_error, deadline, takeover_hostname=selected_dns_diagnostics.get("takeover_hostname")))
         by_id = {finding["check_id"]: finding for finding in findings if finding["check_id"] in selected_checks}
         findings = [by_id[definition.check_id] for definition in CHECK_DEFINITIONS if definition.check_id in by_id]
 

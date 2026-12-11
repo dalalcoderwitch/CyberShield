@@ -879,8 +879,25 @@ def _collect_public_security_files(target, deadline=None):
     return tuple(_public_security_results(read))
 
 
-def _collect_disclosure_evidence(target, original_status, original_capture, deadline=None, *, include_supplemental=True):
+def _collect_disclosure_evidence(target, original_status, original_capture, deadline=None, *, include_supplemental=True, selected_groups=None):
     """Derive sanitized evidence, with the original bounded probe plan when enabled."""
+
+    allowed_groups = frozenset({
+        "sensitive_file_exposure",
+        "source_maps_exposure",
+        "directory_listing",
+        "public_security_files",
+    })
+    if selected_groups is None:
+        selected_groups = allowed_groups
+    else:
+        if not isinstance(selected_groups, (set, frozenset)):
+            raise TypeError("Invalid disclosure group selection")
+        selected_groups = frozenset(selected_groups)
+        if selected_groups - allowed_groups:
+            raise ValueError("Unknown disclosure group")
+        if selected_groups and not include_supplemental:
+            raise ValueError("Conflicting disclosure collection scope")
     from .checks.disclosure_evidence import (
         DIRECTORY_PATHS, SENSITIVE_PATHS, DisclosureEvidence,
         classify_error_sample, classify_sensitive_sample, has_directory_index_marker,
@@ -940,109 +957,114 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
         return result
 
 
-    for path in SENSITIVE_PATHS:
-        item = probe(path)
-        status = item["status"]
+    if "sensitive_file_exposure" in selected_groups:
+        for path in SENSITIVE_PATHS:
+            item = probe(path)
+            status = item["status"]
 
-        if status in (404, 410):
-            sensitive_results.append(
-                (status, "not_found", None)
-            )
-
-        elif status == 200 and item.get("complete") is True:
-            marker = classify_sensitive_sample(
-                path,
-                item["sample"],
-            )
-
-            sensitive_results.append(
-                (
-                    status,
-                    "found" if marker else "unknown",
-                    marker,
+            if status in (404, 410):
+                sensitive_results.append(
+                    (status, "not_found", None)
                 )
-            )
 
-        else:
-            sensitive_results.append(
-                (status, "unknown", None)
-            )
+            elif status == 200 and item.get("complete") is True:
+                marker = classify_sensitive_sample(
+                    path,
+                    item["sample"],
+                )
 
+                sensitive_results.append(
+                    (
+                        status,
+                        "found" if marker else "unknown",
+                        marker,
+                    )
+                )
 
-
-
-    if original_status == 200 and original_complete is True and original_media == "text/html":
-        raw_refs = local_asset_references(original_sample)
-        html_map_ref = source_map_reference(original_sample)
-        local_refs = []
-        disallowed_ref = False
-        for ref in raw_refs:
-            if not is_same_https_origin(base_url, ref):
-                disallowed_ref = True
-                continue
-            absolute = urljoin(base_url, ref)
-            if urlsplit(absolute).path.lower().endswith((".js", ".css")):
-                local_refs.append(ref)
-        if html_map_ref is not None:
-            if "?" in html_map_ref.split("#", 1)[0] or not is_same_https_origin(base_url, html_map_ref):
-                source_state = "reference_only"
-            elif request_count >= 13:
-                source_state = "reference_only"
             else:
-                html_map_url = urljoin(base_url, html_map_ref)
-                html_map_parts = urlsplit(html_map_url)
-                html_map_item = probe(html_map_parts.path) if not html_map_parts.query else None
-                source_state = "confirmed" if (
-                    html_map_item is not None and html_map_item["status"] == 200
-                    and html_map_item["complete"] is True
-                    and is_source_map_json(html_map_item["sample"])
-                ) else "reference_only"
-        elif not raw_refs:
-            source_state = "clear"
-        elif not local_refs:
-            source_state = "unknown"
-        elif request_count >= 13:
-            source_state = "unknown"
-        else:
-            asset_ref = local_refs[0]
-            asset_url = urljoin(base_url, asset_ref)
-            asset_parts = urlsplit(asset_url)
-            asset_path = asset_parts.path
-            asset = probe(asset_path) if not asset_parts.query and "?" not in asset_ref.split("#", 1)[0] else None
-            if (asset is not None and asset["status"] == 200 and asset["complete"] is True
-                    and asset["media_type"] in ("application/javascript", "text/javascript", "text/css")):
-                map_ref = source_map_reference(asset["sample"])
-                if map_ref is None:
-                    source_state = "clear" if len(local_refs) == 1 and not disallowed_ref else "unknown"
-                elif "?" in map_ref.split("#", 1)[0] or not is_same_https_origin(asset_url, map_ref):
+                sensitive_results.append(
+                    (status, "unknown", None)
+                )
+
+
+
+
+    if "source_maps_exposure" in selected_groups:
+        if original_status == 200 and original_complete is True and original_media == "text/html":
+            raw_refs = local_asset_references(original_sample)
+            html_map_ref = source_map_reference(original_sample)
+            local_refs = []
+            disallowed_ref = False
+            for ref in raw_refs:
+                if not is_same_https_origin(base_url, ref):
+                    disallowed_ref = True
+                    continue
+                absolute = urljoin(base_url, ref)
+                if urlsplit(absolute).path.lower().endswith((".js", ".css")):
+                    local_refs.append(ref)
+            if html_map_ref is not None:
+                if "?" in html_map_ref.split("#", 1)[0] or not is_same_https_origin(base_url, html_map_ref):
                     source_state = "reference_only"
                 elif request_count >= 13:
                     source_state = "reference_only"
                 else:
-                    map_url = urljoin(asset_url, map_ref)
-                    map_parts = urlsplit(map_url)
-                    map_path = map_parts.path
-                    map_item = probe(map_path) if not map_parts.query else None
+                    html_map_url = urljoin(base_url, html_map_ref)
+                    html_map_parts = urlsplit(html_map_url)
+                    html_map_item = probe(html_map_parts.path) if not html_map_parts.query else None
                     source_state = "confirmed" if (
-                        map_item is not None and map_item["status"] == 200
-                        and map_item["complete"] is True
-                        and is_source_map_json(map_item["sample"])
+                        html_map_item is not None and html_map_item["status"] == 200
+                        and html_map_item["complete"] is True
+                        and is_source_map_json(html_map_item["sample"])
                     ) else "reference_only"
-            else:
+            elif not raw_refs:
+                source_state = "clear"
+            elif not local_refs:
                 source_state = "unknown"
+            elif request_count >= 13:
+                source_state = "unknown"
+            else:
+                asset_ref = local_refs[0]
+                asset_url = urljoin(base_url, asset_ref)
+                asset_parts = urlsplit(asset_url)
+                asset_path = asset_parts.path
+                asset = probe(asset_path) if not asset_parts.query and "?" not in asset_ref.split("#", 1)[0] else None
+                if (asset is not None and asset["status"] == 200 and asset["complete"] is True
+                        and asset["media_type"] in ("application/javascript", "text/javascript", "text/css")):
+                    map_ref = source_map_reference(asset["sample"])
+                    if map_ref is None:
+                        source_state = "clear" if len(local_refs) == 1 and not disallowed_ref else "unknown"
+                    elif "?" in map_ref.split("#", 1)[0] or not is_same_https_origin(asset_url, map_ref):
+                        source_state = "reference_only"
+                    elif request_count >= 13:
+                        source_state = "reference_only"
+                    else:
+                        map_url = urljoin(asset_url, map_ref)
+                        map_parts = urlsplit(map_url)
+                        map_path = map_parts.path
+                        map_item = probe(map_path) if not map_parts.query else None
+                        source_state = "confirmed" if (
+                            map_item is not None and map_item["status"] == 200
+                            and map_item["complete"] is True
+                            and is_source_map_json(map_item["sample"])
+                        ) else "reference_only"
+                else:
+                    source_state = "unknown"
 
-    for path in DIRECTORY_PATHS:
-        item = probe(path)
-        status = item["status"]
-        if status in (404, 410):
-            state = "not_found"
-        elif status == 200 and item.get("complete") is True:
-            state = "listing" if has_directory_index_marker(item["sample"]) else "not_listing"
-        else:
-            state = "unknown"
-        directory_results.append((status, state))
+    if "directory_listing" in selected_groups:
+        for path in DIRECTORY_PATHS:
+            item = probe(path)
+            status = item["status"]
+            if status in (404, 410):
+                state = "not_found"
+            elif status == 200 and item.get("complete") is True:
+                state = "listing" if has_directory_index_marker(item["sample"]) else "not_listing"
+            else:
+                state = "unknown"
+            directory_results.append((status, state))
 
-    public_results = tuple(_public_security_results(probe))
+    public_results = ()
+    if "public_security_files" in selected_groups:
+        public_results = tuple(_public_security_results(probe))
 
     original_sample = b""
     if original_capture is not None:

@@ -120,7 +120,7 @@ def test_selected_metadata_only_captures_needed_evidence_and_has_full_parity(che
         patch("security_scanner.report._safe_get_response", side_effect=collect) as get,
         patch("security_scanner.checks.tls_checks.datetime", FixtureClock),
     ):
-        full = scan_target(URL, include_assessment_v1=True, include_expanded_checks=True)
+        full = scan_target(URL, include_assessment_v1=True, include_expanded_checks=True, authorization_confirmed=True)
         get.reset_mock()
         selected = scan_target(URL, include_assessment_v1=True, check_ids=[check_id])
         assert get.call_count == 1
@@ -166,7 +166,7 @@ def test_passive_only_uses_the_original_response_and_zero_supplemental_requests(
         patch("security_scanner.scanner._safe_disclosure_get", return_value=soft_missing) as supplemental,
     ):
         resolver.return_value.resolve.side_effect = dns.resolver.NoAnswer
-        full = scan_target(URL, include_assessment_v1=True, include_expanded_checks=True)
+        full = scan_target(URL, include_assessment_v1=True, include_expanded_checks=True, authorization_confirmed=True)
         assert 0 < supplemental.call_count <= 13
         get.reset_mock()
         supplemental.reset_mock()
@@ -200,7 +200,7 @@ def test_redirect_policy_schedules_plain_http_and_dns_only_as_required(check_id)
         patch("dns.resolver.Resolver") as resolver,
     ):
         resolver.return_value.resolve.side_effect = dns.resolver.NoAnswer
-        full = scan_target(URL, include_assessment_v1=True, include_expanded_checks=True)
+        full = scan_target(URL, include_assessment_v1=True, include_expanded_checks=True, authorization_confirmed=True)
         for collector in (get, probe, destination_dns):
             collector.reset_mock()
         selected = scan_target(URL, deadline=deadline, include_assessment_v1=True, check_ids=[check_id])
@@ -301,8 +301,8 @@ def test_mixed_selection_shares_resolution_and_preserves_independent_dns_evidenc
     assert selected["assessment_v1"]["summary"]["security_verdicts"]["PASS"] == 1
 
 
-@pytest.mark.parametrize("selection", [[], "header_hsts", [1], ["unknown"], *[[key] for key in UNAVAILABLE]])
-def test_bad_or_unsupported_scope_is_rejected_before_collection(selection):
+@pytest.mark.parametrize("selection", [[], "header_hsts", [1], ["unknown"]])
+def test_invalid_scope_is_rejected_before_collection(selection):
     with (
         patch("security_scanner.report._safe_get_response") as get,
         patch("security_scanner.report.resolve_target_with_status") as resolve,
