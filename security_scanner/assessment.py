@@ -172,6 +172,10 @@ def _classify(
         ):
             return "completed", "SECURITY_MISCONFIGURATION", "security_txt_absent_at_required_paths"
         return "inconclusive", None, "security_txt_location_evidence_incomplete"
+    if check_id == "sqli_passive_indicators" and status == "passed":
+        if type(http_status) is not int or not 400 <= http_status <= 599:
+            return "inconclusive", None, "error_response_status_unavailable"
+        return "completed", "PASS", "no_database_error_indicator_observed"
     if status == "passed" and check_id in _SCOPED_PASS:
         return "completed", "PASS", "scoped_requirement_satisfied"
     if status == "warning":

@@ -1003,22 +1003,36 @@ def test_passive_xss_never_claims_header_proves_exploitability(headers, status):
     assert "Passive indicators" in str(result.limitations)
 
 
-@pytest.mark.parametrize("patterns,status,original,expected", [
-    ((), 200, None, "not_verified"), (("stack_trace",), 500, 500, "not_verified"),
-    (("framework_debug",), 500, 500, "not_verified"),
-    (("sql_error",), 500, 500, "warning"), (("sql_error",), None, 500, "not_verified"),
-    (("sql_error",), 200, 500, "not_verified"),
+@pytest.mark.parametrize("patterns,status,original,complete,expected", [
+    ((), 200, None, True, "not_verified"),
+    ((), 500, 500, True, "passed"),
+    (("stack_trace",), 500, 500, True, "passed"),
+    (("framework_debug",), 500, 500, True, "passed"),
+    (("sql_error",), 500, 500, True, "warning"),
+    (("stack_trace", "sql_error"), 500, 500, True, "warning"),
+    (("sql_error",), None, 500, True, "not_verified"),
+    (("sql_error",), 200, 500, True, "not_verified"),
+    ((), 500, 500, False, "not_verified"),
+    ((), 500, 500, None, "not_verified"),
 ])
-def test_passive_sql_uses_only_attributable_sanitized_categories(patterns, status, original, expected):
+def test_passive_sql_uses_only_attributable_sanitized_categories(
+    patterns, status, original, complete, expected
+):
     from security_scanner.checks.response_runner import evaluate_passive_evidence
     from security_scanner.checks.evidence import EvidenceCollection
     from security_scanner.checks.disclosure_evidence import DisclosureEvidence
     result = evaluate_passive_evidence(EvidenceCollection(http_status=status,
-        disclosure_evidence=DisclosureEvidence(error_status=original, error_sample_complete=True, error_patterns=patterns)))[1]
+        disclosure_evidence=DisclosureEvidence(
+            error_status=original,
+            error_sample_complete=complete,
+            error_patterns=patterns,
+        )))[1]
     assert result.status == expected
     assert result.confidence == "low"
     assert result.severity == ("low" if expected == "warning" else "info")
     assert "does not prove SQL injection" in result.explanation
+    if expected == "passed":
+        assert "No recognized SQL error signature" in result.evidence
 
 
 @pytest.mark.parametrize("body", [b"database MySQL PostgreSQL", b"HTTP 500 error", b"SELECT name FROM users", b"SQL tutorial: syntax error"])
