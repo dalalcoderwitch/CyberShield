@@ -50,7 +50,18 @@ class EvidenceCollection:
     redirect_request_url: str | None = field(default=None, repr=False, compare=False)
     disclosure_evidence: DisclosureEvidence | None = field(default=None, repr=False, compare=False)
 
+    connection_error: str | None = field(default=None, repr=False, kw_only=True)
+    redirect_dns_error: str | None = field(default=None, kw_only=True)
+
+    disclosure_collection_error: str | None = field(default=None, kw_only=True, repr=False)
+
     def __post_init__(self):
+        if self.disclosure_collection_error not in (None, "internal"):
+            raise ValueError("Unsupported disclosure collection error")
+        if self.connection_error is not None and not isinstance(self.connection_error, str):
+            raise TypeError("connection_error must be a string or None")
+        if self.redirect_dns_error not in (None, "timeout", "dns_timeout", "dns_capacity", "dns_error"):
+            raise ValueError("Unsupported redirect DNS error")
         if self.tls_verified is not None and type(self.tls_verified) is not bool:
             raise TypeError("tls_verified must be a bool or None")
         if self.http_probe_status is not None and (
@@ -179,7 +190,9 @@ class EvidenceCollection:
         )
         if not isinstance(self.tls_metadata, Mapping):
             raise TypeError("tls_metadata must be a mapping")
-        object.__setattr__(self, "tls_metadata", MappingProxyType(dict(self.tls_metadata)))
+        allowed_tls = {"version", "cipher", "not_before", "not_after", "chain_available"}
+        copied_tls = {key: value for key, value in self.tls_metadata.items() if key in allowed_tls}
+        object.__setattr__(self, "tls_metadata", MappingProxyType(copied_tls))
         if not isinstance(self.redirect_dns_answers, (tuple, list)):
             raise TypeError("redirect_dns_answers must be a sequence")
         answers = tuple(self.redirect_dns_answers)
@@ -196,6 +209,9 @@ class EvidenceCollection:
         if not context.has_http_response:
             return cls(
                 http_status=None,
+                connection_error=context.connection_error,
+                disclosure_collection_error=context.disclosure_collection_error,
+                redirect_dns_error=context.redirect_dns_error,
                 tls_metadata=context.tls_metadata,
                 redirect_dns_answers=context.redirect_dns_answers,
                 tls_verified=context.tls_verified,
@@ -219,6 +235,9 @@ class EvidenceCollection:
         return cls(
             http_status=context.http_status,
             _headers=context.response_headers,
+            connection_error=context.connection_error,
+            disclosure_collection_error=context.disclosure_collection_error,
+            redirect_dns_error=context.redirect_dns_error,
             tls_metadata=context.tls_metadata,
             redirect_dns_answers=context.redirect_dns_answers,
             tls_verified=context.tls_verified,

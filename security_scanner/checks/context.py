@@ -118,7 +118,15 @@ class CheckContext:
     redirect_request_url: str | None = field(default=None, repr=False, compare=False)
     disclosure_evidence: DisclosureEvidence | None = field(default=None, repr=False, compare=False)
 
+    redirect_dns_error: str | None = field(default=None, kw_only=True)
+
+    disclosure_collection_error: str | None = field(default=None, kw_only=True, repr=False)
+
     def __post_init__(self):
+        if self.disclosure_collection_error not in (None, "internal"):
+            raise ValueError("Unsupported disclosure collection error")
+        if self.redirect_dns_error not in (None, "timeout", "dns_timeout", "dns_capacity", "dns_error"):
+            raise ValueError("Unsupported redirect DNS error")
         if not isinstance(self.safe_target_url, str):
             raise TypeError("safe_target_url must be a string")
 

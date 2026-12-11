@@ -6,6 +6,18 @@ from .result import CheckResult
 
 class PassiveIndicatorEvaluator(CheckEvaluator):
     def _evaluate(self, evidence):
+        if evidence.disclosure_collection_error is not None:
+            return CheckResult(
+                check_id=self.definition.check_id,
+                title=self.definition.title,
+                status="error", severity="info", confidence="low",
+                evidence="Required passive evidence collection failed.",
+                explanation="No security conclusion was established.",
+                recommendation="Review the collector and repeat the check.",
+                limitations=("Internal exception details are omitted.",),
+                finding_type="operational_error",
+                verification="inconclusive",
+            )
         sql = self.definition.check_id == "sqli_passive_indicators"
         observed = False
         sql_sample_valid = False

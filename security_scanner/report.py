@@ -368,6 +368,7 @@ def scan_target(
     access_evidence = {}
     cors_evidence = {}
     disclosure_capture = {}
+    disclosure_collection_error = None
     disclosure_evidence = None
     reflection_sample = b""
     reflection_complete = False
@@ -714,6 +715,7 @@ def scan_target(
                     )
                 except Exception:
                     disclosure_capture.clear()
+                    disclosure_collection_error = "internal"
         _collect_redirect_policy(
             target, deadline, http_probe, redirect_dns,
             resolve_destination=True, capture_dns_error=include_assessment_v1,
@@ -722,12 +724,15 @@ def scan_target(
             expanded_results = evaluate_shared_week3_checks(
                 CheckContext(
                     safe_target_url=safe_target_url,
+                    connection_error=error,
+                    disclosure_collection_error=disclosure_collection_error,
                     deadline=deadline,
                     http_status=status_code,
                     response_headers=headers,
                     tls_metadata=tls_metadata,
                     tls_verified=tls_metadata.get("verified") is True if include_assessment_v1 else True,
                     redirect_dns_answers=redirect_dns.get("addresses", ()),
+                redirect_dns_error=redirect_dns.get("error") if redirect_dns.get("error") in ("timeout", "dns_timeout", "dns_capacity", "dns_error") else None,
                     http_probe_status=http_probe.get("status"),
                     http_probe_error=http_probe.get("error"),
                     http_probe_location=http_probe.get("location"),
@@ -749,9 +754,12 @@ def scan_target(
             expanded_results = evaluate_week3_evidence(
                 EvidenceCollection(
                     http_status=None,
+                    connection_error=error,
+                    disclosure_collection_error=disclosure_collection_error,
                     tls_metadata=tls_metadata if include_assessment_v1 else {},
                     tls_verified=include_assessment_v1 and tls_metadata.get("verified") is True,
                     redirect_dns_answers=redirect_dns.get("addresses", ()),
+                redirect_dns_error=redirect_dns.get("error") if redirect_dns.get("error") in ("timeout", "dns_timeout", "dns_capacity", "dns_error") else None,
                     http_probe_status=http_probe.get("status"),
                     http_probe_error=http_probe.get("error"),
                     http_probe_location=http_probe.get("location"),
@@ -783,6 +791,8 @@ def scan_target(
             http_status=status_code if error is None else None,
             _headers=headers if error is None else {},
             disclosure_evidence=disclosure_evidence if error is None else None,
+            connection_error=error,
+            disclosure_collection_error=disclosure_collection_error,
         ))
 
         # Active reflection is strictly opt-in. Never run in a default scan.
@@ -959,6 +969,7 @@ def scan_target(
                 )
             except Exception:
                 disclosure_capture.clear()
+                disclosure_collection_error = "internal"
         if selected_redirect:
             _collect_redirect_policy(
                 selected_target, deadline, http_probe, redirect_dns,
@@ -976,6 +987,8 @@ def scan_target(
             EvidenceCollection(
                 http_status=status_code if error is None else None,
                 _headers=headers if error is None else {},
+                connection_error=error,
+                disclosure_collection_error=disclosure_collection_error,
                 tls_metadata=tls_metadata, tls_verified=tls_metadata.get("verified") is True,
                 cookie_evidence_available=cookie_evidence.get("available"),
                 cookie_observations=cookie_evidence.get("observations", ()),
@@ -984,6 +997,7 @@ def scan_target(
                 redirect_evidence_available=access_evidence.get("available"),
                 redirect_request_url=target_url if access_evidence.get("available") else None,
                 redirect_dns_answers=redirect_dns.get("addresses", ()),
+                redirect_dns_error=redirect_dns.get("error") if redirect_dns.get("error") in ("timeout", "dns_timeout", "dns_capacity", "dns_error") else None,
                 http_probe_status=http_probe.get("status"), http_probe_error=http_probe.get("error"),
                 http_probe_location=http_probe.get("location"), http_probe_request_url=http_probe.get("request_url"),
                 redirect_destination_url=http_probe.get("destination"),
