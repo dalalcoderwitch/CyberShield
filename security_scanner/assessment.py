@@ -118,6 +118,9 @@ def _classify(
     if finding is None:
         return "not_run", None, "check_not_requested"
 
+    if check_id not in _DNS_CHECKS and response_error in {"invalid", "not_allowed"}:
+        return "not_run", None, "target_rejected"
+
     independent_redirect = check_id in _REDIRECT_CHECKS and (redirect_status is not None or probe_error)
     independent_tls = check_id in _TLS_METADATA_CHECKS and verified_tls_observation
     independent_cors = check_id == "cors_misconfiguration" and (cors_probe_observed or cors_error is not None)
@@ -157,6 +160,10 @@ def _classify(
             return "not_applicable", None, "observed_response_outside_check_scope"
         return "inconclusive", None, "legacy_skip_reason_unresolved"
 
+    if check_id not in _DNS_CHECKS and not independent and http_status is not None:
+        if type(http_status) is not int or not 100 <= http_status <= 599:
+            return "inconclusive", None, "http_status_invalid"
+
     if check_id == "https_connection" and status == "passed" and http_status is None:
         return "inconclusive", None, "https_response_status_unavailable"
     if check_id in {"header_csp", "header_permissions_policy"}:
@@ -172,10 +179,11 @@ def _classify(
         ):
             return "completed", "SECURITY_MISCONFIGURATION", "security_txt_absent_at_required_paths"
         return "inconclusive", None, "security_txt_location_evidence_incomplete"
-    if check_id == "sqli_passive_indicators" and status == "passed":
+    if check_id == "sqli_passive_indicators" and status in {"passed", "warning"}:
         if type(http_status) is not int or not 400 <= http_status <= 599:
             return "inconclusive", None, "error_response_status_unavailable"
-        return "completed", "PASS", "no_database_error_indicator_observed"
+        if status == "passed":
+            return "completed", "PASS", "no_database_error_indicator_observed"
     if status == "passed" and check_id in _SCOPED_PASS:
         return "completed", "PASS", "scoped_requirement_satisfied"
     if status == "warning":
@@ -218,6 +226,8 @@ def build_assessment(
     by_id = {finding["check_id"]: finding for finding in findings}
     if len(by_id) != len(findings):
         raise ValueError("Duplicate findings cannot be classified")
+    if by_id.keys() - _REGISTERED_CHECK_IDS:
+        raise ValueError("Unregistered findings cannot be classified")
     headers = {str(name).lower(): value for name, value in (headers or {}).items()}
     state_counts = dict.fromkeys(_STATES, 0)
     verdict_counts = dict.fromkeys(_VERDICTS, 0)

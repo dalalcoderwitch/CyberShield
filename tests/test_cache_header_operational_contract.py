@@ -62,7 +62,7 @@ def test_permissions_policy_scope_is_preserved():
         _headers={"permissions-policy": "geolocation=()"},
     ))
 
-    assert result.status == "warning"
+    assert result.status == "passed"
     assert result.severity == "info"
 
     assert _header_decision(

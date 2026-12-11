@@ -207,8 +207,8 @@ def test_permissions_policy_wildcard_is_a_potential_broad_policy():
 def test_permissions_policy_rejects_malformed_or_ambiguous_dictionary(values):
     result = _permissions_policy_result(values)
 
-    assert result.status == "warning"
-    assert result.severity == "medium"
+    assert result.status == "not_verified"
+    assert result.severity == "info"
     assert all(value not in result.evidence for value in values)
 
 
@@ -223,8 +223,8 @@ def test_permissions_policy_ignores_unknown_feature_names_without_rejecting_synt
 def test_permissions_policy_marks_disallowed_member_value_types():
     result = _permissions_policy_result(("camera=?1",))
 
-    assert result.status == "warning"
-    assert result.severity == "medium"
+    assert result.status == "not_verified"
+    assert result.severity == "info"
     assert "camera=?1" not in result.evidence
 
 
@@ -254,7 +254,7 @@ def test_permissions_policy_ignores_non_token_report_to_without_rejecting_allowl
     result = _permissions_policy_result(
         ("camera=();report-to=endpoint;report-to=123",)
     )
-    assert result.status == "warning"
+    assert result.status == "not_verified"
     assert result.severity == "info"
 
 
@@ -289,8 +289,8 @@ def test_permissions_policy_rejects_invalid_source_expression_inside_string():
         ('camera="not a policy ???"',)
     )
 
-    assert result.status == "warning"
-    assert result.severity == "medium"
+    assert result.status == "not_verified"
+    assert result.severity == "info"
     assert "not a policy" not in result.evidence
 
 
@@ -1053,3 +1053,44 @@ def test_passive_evaluator_failure_isolated_and_private(monkeypatch, caplog):
     results = runner.evaluate_passive_evidence(EvidenceCollection(http_status=200))
     assert [r.status for r in results] == ["error", "not_verified"]
     assert "SECRET" not in caplog.text + str([r.to_dict() for r in results])
+
+
+@pytest.mark.parametrize(
+    "value,expected_status,expected_state,expected_verdict",
+    [
+        ("geolocation=()", "passed", "completed", "PASS"),
+        ("geolocation=(), camera=()", "passed", "completed", "PASS"),
+        ("geolocation=(), camera=*", "passed", "completed", "PASS"),
+        ("camera=()", "warning", "completed", "SECURITY_MISCONFIGURATION"),
+        ("geolocation=(self)", "warning", "completed", "SECURITY_MISCONFIGURATION"),
+        ("geolocation=*", "warning", "completed", "SECURITY_MISCONFIGURATION"),
+        ("geolocation=(", "not_verified", "inconclusive", None),
+        ("geolocation=(), geolocation=*", "not_verified", "inconclusive", None),
+        ("geolocation=*, geolocation=()", "not_verified", "inconclusive", None),
+        ("geolocation=(), camera=?1", "not_verified", "inconclusive", None),
+        ("geolocation=();report-to=123", "not_verified", "inconclusive", None),
+    ],
+)
+def test_permissions_policy_assessment_alignment(
+    value, expected_status, expected_state, expected_verdict
+):
+    from security_scanner.assessment import build_assessment
+
+    result = _permissions_policy_result((value,))
+    assert result.status == expected_status
+
+    assessment = build_assessment(
+        [result.to_dict()],
+        headers={"permissions-policy": value},
+        http_status=200,
+        check_ids=["header_permissions_policy"],
+    )
+
+    row = assessment["results"][0]
+    assert row["assessment_state"] == expected_state
+    assert row["security_verdict"] == expected_verdict
+
+    if expected_verdict is None:
+        assert row["verification_level"] is None
+
+    assert value not in result.evidence

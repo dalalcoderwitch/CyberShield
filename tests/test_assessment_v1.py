@@ -72,7 +72,7 @@ def test_permissions_policy_requires_unambiguous_named_restriction(value, verdic
 def test_indicator_is_potential_even_with_legacy_confirmation(check_id):
     assessment = build_assessment([
         {**finding(check_id, "warning"), "finding_type": "vulnerability", "verification": "confirmed"}
-    ], headers={}, http_status=200)
+    ], headers={}, http_status=500 if check_id == "sqli_passive_indicators" else 200)
     row = result(assessment, check_id)
     assert (row["security_verdict"], row["verification_level"]) == ("VULNERABILITY", "POTENTIAL")
     assert assessment["summary"]["vulnerabilities"] == {"POTENTIAL": 1, "CONFIRMED": 0}

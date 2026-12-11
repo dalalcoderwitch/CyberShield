@@ -1031,8 +1031,17 @@ def scan_target(
         findings.extend(result.to_dict() for result in response_results)
         findings.extend(_selected_dns_policy_findings(
             selected_dns, selected_target, selected_target_error, deadline, takeover_hostname=selected_dns_diagnostics.get("takeover_hostname")))
-        by_id = {finding["check_id"]: finding for finding in findings if finding["check_id"] in selected_checks}
+        selected_findings = [finding for finding in findings if finding["check_id"] in selected_checks]
+        by_id = {finding["check_id"]: finding for finding in selected_findings}
+        if len(by_id) != len(selected_findings):
+            raise ValueError("Duplicate selected findings cannot be reported")
         findings = [by_id[definition.check_id] for definition in CHECK_DEFINITIONS if definition.check_id in by_id]
+
+    finding_ids = [finding["check_id"] for finding in findings]
+    if len(finding_ids) != len(set(finding_ids)):
+        raise ValueError("Duplicate findings cannot be reported")
+    if set(finding_ids) - _SELECTABLE_CHECK_IDS:
+        raise ValueError("Unregistered findings cannot be reported")
 
     return {
         "scan_id": scan_id,
@@ -1051,8 +1060,9 @@ def scan_target(
             redirect_location_present=bool(http_probe.get("location")),
             public_file_results=disclosure_evidence.public_file_results if disclosure_evidence else (),
             verified_tls_observation=tls_metadata.get("verified") is True,
+            cors_probe_observed=cors_evidence.get("status") is not None,
             **({
-                "check_ids": tuple(selected_checks), "cors_probe_observed": cors_evidence.get("status") is not None,
+                "check_ids": tuple(selected_checks),
             } if selected_checks is not None else {}),
         )} if include_assessment_v1 else {}),
         "notice": REPORT_NOTICE,
