@@ -29,7 +29,7 @@ from .checks.result import CheckResult
 from .checks.registry import CHECK_DEFINITIONS
 
 
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "1.1.0"
 
 HEADER_CHECKS = [
     {
@@ -716,10 +716,10 @@ def scan_target(
     if include_expanded_checks:
         target = validated_target.get("target")
         if target is not None:
+            cors_error = _safe_cors_preflight(target, deadline=deadline, capture=cors_evidence)
+            if cors_error is not None:
+                cors_evidence["error"] = cors_error
             if error is None:
-                cors_error = _safe_cors_preflight(target, deadline=deadline, capture=cors_evidence)
-                if cors_error is not None:
-                    cors_evidence["error"] = cors_error
                 if include_active_reflection:
                     reflection_sample = disclosure_capture.get("sample", b"")
                     reflection_complete = disclosure_capture.get(

@@ -200,7 +200,10 @@ def test_redirect_policy_schedules_plain_http_and_dns_only_as_required(check_id)
         patch("dns.resolver.Resolver") as resolver,
     ):
         resolver.return_value.resolve.side_effect = dns.resolver.NoAnswer
-        full = scan_target(URL, include_assessment_v1=True, include_expanded_checks=True, authorization_confirmed=True)
+        from unittest.mock import patch as patch_cors
+        with patch_cors("security_scanner.report._safe_cors_preflight", return_value="timeout") as cors_probe:
+            full = scan_target(URL, include_assessment_v1=True, include_expanded_checks=True, authorization_confirmed=True)
+        cors_probe.assert_called_once()
         for collector in (get, probe, destination_dns):
             collector.reset_mock()
         selected = scan_target(URL, deadline=deadline, include_assessment_v1=True, check_ids=[check_id])

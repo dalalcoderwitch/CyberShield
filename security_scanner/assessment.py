@@ -281,7 +281,7 @@ def build_assessment(
         })
     return {
         "version": 1,
-        "policy_version": "cybershield-observation-v1",
+        "policy_version": "cybershield-observation-v2",
         "summary": {
             "total": len(results), "assessment_states": state_counts, "security_verdicts": verdict_counts,
             "vulnerabilities": vulnerability_counts,

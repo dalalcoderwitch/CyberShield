@@ -48,8 +48,15 @@ class SPFEvidence:
             raise TypeError("SPF records must contain strings")
         if self.query_state != "available" and self.records:
             raise ValueError("Only available evidence may contain records")
+        if self.query_state == "available" and not self.records:
+            raise ValueError("Available SPF evidence requires records")
         if len(self.records) > _MAX_TXT_RECORDS:
             raise ValueError("Too many SPF records")
+        if any(
+            len(item.encode("utf-8")) > _MAX_TXT_RECORD_BYTES
+            for item in self.records
+        ):
+            raise ValueError("SPF record exceeds the configured limit")
         object.__setattr__(self, "records", tuple(self.records))
 
 

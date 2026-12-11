@@ -25,7 +25,7 @@ def test_scan_target_returns_complete_report(monkeypatch):
     assert report["target_url"] == "https://example.com"
     assert report["http_status"] == 200
     assert report["status"] == "completed"
-    assert report["engine_version"] == "1.0.0"
+    assert report["engine_version"] == "1.1.0"
     assert report["notice"]
 
     parsed_scan_id = UUID(report["scan_id"])

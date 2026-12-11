@@ -6,7 +6,7 @@ the existing findings and aggregate summary. The Flask route and Flutter app
 require owner review before exposing this option to API clients.
 
 The additional `assessment_v1` object has schema version 1 and policy version
-`cybershield-observation-v1`. Its `results` contains one row per registered ID.
+`cybershield-observation-v2`. Its `results` contains one row per registered ID.
 An omitted check receives `not_run`, including expanded checks in a foundational
 scan. Clients should render results from this field when negotiating the version
 and use the existing report for clients that have not opted in.
