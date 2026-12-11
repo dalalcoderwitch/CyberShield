@@ -864,17 +864,27 @@ def _public_security_results(read):
         status = item["status"]
         kind = "robots" if index == 2 else "security"
         state = "not_found" if status in (404, 410) else (
-            "present" if status in (200, 206) and item["media_type"] == "text/plain" else "unknown"
+            "present" if type(status) is int and status == 200 and item["media_type"] == "text/plain" else "unknown"
         )
         yield status, kind, state, item["media_type"]
 
 
-def _collect_public_security_files(target, deadline=None):
+def _collect_public_security_files(target, deadline=None, *, accounting=None):
+    if accounting is not None:
+        accounting["request_count"] = 0
+
     if target is None:
         return ()
 
+    from .checks.disclosure_diagnostics import DisclosureDiagnostics
+    diagnostics = DisclosureDiagnostics()
+
     def read(path, *, timeout_seconds):
-        return _record_disclosure_read(target, path, deadline=deadline, limit=4096, timeout_seconds=timeout_seconds)
+        result = _record_disclosure_read(target, path, deadline=deadline, limit=4096, timeout_seconds=timeout_seconds)
+        if accounting is not None and result.get("attempted") is True:
+            accounting["request_count"] += 1
+        diagnostics.record("public_security_files", result)
+        return result
 
     return tuple(_public_security_results(read))
 
@@ -948,12 +958,17 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
             original_capture.clear()
         return DisclosureEvidence(**original_evidence)
 
+    from .checks.disclosure_diagnostics import DisclosureDiagnostics
+    diagnostics = DisclosureDiagnostics()
+    diagnostic_group = "sensitive_files"
+
     def probe(path, limit=4096, timeout_seconds=2.0):
         nonlocal request_count
         if request_count >= 13:
             return {"status": None, "media_type": "unknown", "sample": b"", "complete": False, "error": "budget", "attempted": False}
         result = _record_disclosure_read(target, path, deadline=deadline, limit=limit, timeout_seconds=timeout_seconds)
         request_count += int(result.get("attempted", False))
+        diagnostics.record(diagnostic_group, result)
         return result
 
 
@@ -990,6 +1005,7 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
 
 
     if "source_maps_exposure" in selected_groups:
+        diagnostic_group = "source_maps"
         if original_status == 200 and original_complete is True and original_media == "text/html":
             raw_refs = local_asset_references(original_sample)
             html_map_ref = source_map_reference(original_sample)
@@ -1051,6 +1067,7 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
                     source_state = "unknown"
 
     if "directory_listing" in selected_groups:
+        diagnostic_group = "directory_listing"
         for path in DIRECTORY_PATHS:
             item = probe(path)
             status = item["status"]
@@ -1064,6 +1081,7 @@ def _collect_disclosure_evidence(target, original_status, original_capture, dead
 
     public_results = ()
     if "public_security_files" in selected_groups:
+        diagnostic_group = "public_security_files"
         public_results = tuple(_public_security_results(probe))
 
     original_sample = b""

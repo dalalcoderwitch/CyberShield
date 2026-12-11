@@ -1003,8 +1003,16 @@ def scan_target(
             if cors_error is not None:
                 cors_evidence["error"] = cors_error
         if selected_target is not None and "public_security_files" in selected_independent_https:
-            public_results = _collect_public_security_files(selected_target, deadline=deadline)
-            disclosure_evidence = replace(disclosure_evidence or DisclosureEvidence(), public_file_results=public_results)
+            public_accounting = {}
+            public_results = _collect_public_security_files(
+                selected_target, deadline=deadline, accounting=public_accounting,
+            )
+            existing_disclosure = disclosure_evidence or DisclosureEvidence()
+            disclosure_evidence = replace(
+                existing_disclosure,
+                public_file_results=public_results,
+                request_count=existing_disclosure.request_count + public_accounting["request_count"],
+            )
         response_results = evaluate_selected_response_policy(
             EvidenceCollection(
                 http_status=status_code if error is None else None,
