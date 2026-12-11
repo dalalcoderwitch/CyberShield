@@ -136,10 +136,14 @@ def test_expanded_findings_are_not_verified_without_response(monkeypatch):
 
     assert len(report["findings"]) == 30
     assert len(expanded_findings) == 18
-    assert all(
-        item["status"] == "not_verified"
-        for item in expanded_findings
-    )
+    tls_ids = {
+        "tls_certificate_expiry",
+        "tls_certificate_chain",
+        "tls_protocol_config",
+    }
+    for item in expanded_findings:
+        expected = "error" if item["check_id"] in tls_ids else "not_verified"
+        assert item["status"] == expected, item["check_id"]
 
 
 def test_expanded_report_does_not_expose_raw_header_values(monkeypatch):

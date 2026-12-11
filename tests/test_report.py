@@ -168,6 +168,7 @@ def test_expanded_report_evaluates_tls_metadata_from_scanner_connection(monkeypa
     ):
         assert url == "https://example.com"
         tls_metadata.update({
+            "verified": True,
             "version": "TLSv1.3",
             "cipher": "TLS_AES_128_GCM_SHA256",
             "not_before": "Jan 01 00:00:00 2020 GMT",
@@ -202,7 +203,7 @@ def test_expanded_report_evaluates_tls_metadata_from_scanner_connection(monkeypa
         ).DisclosureEvidence(),
     )
     monkeypatch.setattr("security_scanner.report._resolve_redirect_location_addresses",
-                        lambda destination, deadline=None: ("93.184.216.34", "10.0.0.8"))
+                        lambda destination, deadline=None, capture=None: ("93.184.216.34", "10.0.0.8"))
 
     from security_scanner.checks.result import CheckResult
 
@@ -219,6 +220,17 @@ def test_expanded_report_evaluates_tls_metadata_from_scanner_connection(monkeypa
             recommendation="Test only.",
             limitations=("Test only.",),
         ),
+    )
+
+
+    # Keep this TLS integration test independent of external DNS.
+    import dns.resolver
+
+    def offline_dns_resolve(*args, **kwargs):
+        raise dns.resolver.NXDOMAIN()
+
+    monkeypatch.setattr(
+        dns.resolver.Resolver, "resolve", offline_dns_resolve
     )
 
     report = scan_target("https://example.com", include_expanded_checks=True)

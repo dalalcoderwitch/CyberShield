@@ -946,7 +946,7 @@ def test_redirect_checks_are_not_verified_when_probe_times_out(check_id):
         http_probe_error="timeout",
     )
 
-    assert result.status == "not_verified"
+    assert result.status == "error"
 
 
 @pytest.mark.parametrize(

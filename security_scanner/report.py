@@ -718,7 +718,7 @@ def scan_target(
                     disclosure_collection_error = "internal"
         _collect_redirect_policy(
             target, deadline, http_probe, redirect_dns,
-            resolve_destination=True, capture_dns_error=include_assessment_v1,
+            resolve_destination=True, capture_dns_error=True,
         )
         if error is None:
             expanded_results = evaluate_shared_week3_checks(
@@ -730,7 +730,7 @@ def scan_target(
                     http_status=status_code,
                     response_headers=headers,
                     tls_metadata=tls_metadata,
-                    tls_verified=tls_metadata.get("verified") is True if include_assessment_v1 else True,
+                    tls_verified=tls_metadata.get("verified") is True,
                     redirect_dns_answers=redirect_dns.get("addresses", ()),
                 redirect_dns_error=redirect_dns.get("error") if redirect_dns.get("error") in ("timeout", "dns_timeout", "dns_capacity", "dns_error") else None,
                     http_probe_status=http_probe.get("status"),
@@ -756,8 +756,8 @@ def scan_target(
                     http_status=None,
                     connection_error=error,
                     disclosure_collection_error=disclosure_collection_error,
-                    tls_metadata=tls_metadata if include_assessment_v1 else {},
-                    tls_verified=include_assessment_v1 and tls_metadata.get("verified") is True,
+                    tls_metadata=tls_metadata,
+                    tls_verified=tls_metadata.get("verified") is True,
                     redirect_dns_answers=redirect_dns.get("addresses", ()),
                 redirect_dns_error=redirect_dns.get("error") if redirect_dns.get("error") in ("timeout", "dns_timeout", "dns_capacity", "dns_error") else None,
                     http_probe_status=http_probe.get("status"),
@@ -974,7 +974,7 @@ def scan_target(
             _collect_redirect_policy(
                 selected_target, deadline, http_probe, redirect_dns,
                 resolve_destination="redirect_destination_safety" in selected_redirect,
-                capture_dns_error=include_assessment_v1,
+                capture_dns_error=True,
             )
         if selected_target is not None and "cors_misconfiguration" in selected_independent_https:
             cors_error = _safe_cors_preflight(selected_target, deadline=deadline, capture=cors_evidence)

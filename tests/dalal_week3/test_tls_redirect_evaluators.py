@@ -72,7 +72,7 @@ def test_http_redirect_statuses_missing_invalid_and_relative_location():
     assert _result("http_to_https_redirect", http_status=200, http_probe_status=200).severity == "medium"
     assert _result("http_to_https_redirect", http_status=200, http_probe_status=302,
                    http_probe_location="/secure", redirect_destination_url="https://93.184.216.34/secure").status == "passed"
-    assert _result("http_to_https_redirect", http_status=200, http_probe_error="timeout").status == "not_verified"
+    assert _result("http_to_https_redirect", http_status=200, http_probe_error="timeout").status == "error"
 
 
 def test_redirect_destination_policy_rejects_private_mixed_and_bad_shapes():

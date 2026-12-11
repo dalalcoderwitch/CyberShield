@@ -513,7 +513,7 @@ def test_scan_api_preserves_week2_redirect_outcomes_without_following_destinatio
         fake_http_probe,
     )
 
-    def fake_resolve_redirect(destination, deadline=None):
+    def fake_resolve_redirect(destination, deadline=None, capture=None):
         parsed = urlsplit(destination)
         # Invalid locations are rejected before any destination DNS lookup.
         if (
@@ -873,6 +873,7 @@ def test_scan_api_preserves_tls_expiry_outcome_and_other_week2_checks(
         disclosure_evidence_capture=None,
     ):
         tls_metadata.update(
+            verified=True,
             not_before="Jan 01 00:00:00 2020 GMT",
             not_after=not_after,
             chain_available=chain_available,

@@ -23,6 +23,17 @@ class TLSMetadataEvaluator(CheckEvaluator):
         cid = self.definition.check_id
         md = evidence.tls_metadata
         if evidence.tls_verified is not True:
+            if evidence.connection_error in {
+                "timeout", "connection", "dns_timeout",
+                "dns_capacity", "dns_error", "internal",
+            }:
+                return CheckResult(
+                    cid, self.definition.title, "error", "info", "low",
+                    "TLS evidence collection could not be completed.",
+                    "No TLS metadata security verdict was inferred.",
+                    "Retry after checking connectivity and DNS.",
+                    (),
+                )
             return self._not_verified_result(self.definition.title, "لم ينجح اتصال TLS مع التحقق من الشهادة؛ لا يمكن إصدار حكم تابع للبيانات الوصفية.")
         if cid == "tls_certificate_chain":
             if md.get("chain_available") is True:
@@ -73,7 +84,7 @@ class RedirectPolicyEvaluator(CheckEvaluator):
         cid = self.definition.check_id
         if cid == "http_to_https_redirect":
             if evidence.http_probe_error:
-                if evidence.http_probe_error == "internal":
+                if evidence.http_probe_error in {"internal", "timeout", "connection"}:
                     return CheckResult(cid, self.definition.title, "error", "info", "low", "تعذر تنفيذ مسبار HTTP بسبب خطأ داخلي.", "لم ينتج دليل قابل للتقييم.", "راجع سجل التنفيذ الداخلي.", ())
                 return self._not_verified_result(self.definition.title, "تعذر الحصول على استجابة HTTP من مسبار الأصل.")
             code = evidence.http_probe_status
@@ -108,7 +119,7 @@ class RedirectPolicyEvaluator(CheckEvaluator):
             return CheckResult(cid, self.definition.title, "warning", "medium", "high", f"الأصل قابل للوصول عبر HTTP ويرد بالرمز {code} دون تحويل مقبول إلى HTTPS.", "الاستجابة لا تستخدم رمز تحويل HTTP إلى HTTPS معتمداً.", "حوّل طلبات HTTP إلى HTTPS.", ())
 
         if evidence.http_probe_error:
-            if evidence.http_probe_error == "internal":
+            if evidence.http_probe_error in {"internal", "timeout", "connection"}:
                 return CheckResult(
                     cid,
                     self.definition.title,
@@ -160,6 +171,14 @@ class RedirectPolicyEvaluator(CheckEvaluator):
             literal = ipaddress.ip_address(parsed.hostname)
             addresses = (literal,)
         except ValueError:
+            if evidence.redirect_dns_error is not None:
+                return CheckResult(
+                    cid, self.definition.title, "error", "info", "low",
+                    "Redirect destination DNS collection failed.",
+                    "No destination safety verdict was inferred.",
+                    "Retry after checking DNS availability.",
+                    (),
+                )
             if not evidence.redirect_dns_answers:
                 return self._not_verified_result(self.definition.title, "لم تتوفر إجابات DNS كاملة للوجهة.")
             try:
