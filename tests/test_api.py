@@ -4186,3 +4186,26 @@ def test_backend_scanner_rejects_unregistered_selection_before_engine(monkeypatc
         )
 
     assert called is False
+
+
+def test_scan_rejects_selected_checks_without_authorization_before_dns(monkeypatch):
+    """Selected collection cannot begin DNS resolution without explicit authorization."""
+    app = api_module.create_app()
+    client = app.test_client()
+
+    def unexpected_resolution(*args, **kwargs):
+        raise AssertionError("Unauthorized requests must be rejected before DNS")
+
+    monkeypatch.setattr(api_module, "resolve_target", unexpected_resolution)
+
+    response = client.post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": False,
+            "check_ids": ["dns_spf"],
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json["error"]["code"] == "AUTHORIZATION_REQUIRED"
