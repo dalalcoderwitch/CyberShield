@@ -2,7 +2,9 @@
 
 import inspect
 
-from security_scanner.report import scan_target as _scan_target
+import security_scanner.report as _scanner_report
+
+_scan_target = _scanner_report.scan_target
 
 
 class ScannerOptionUnavailable(RuntimeError):
@@ -26,16 +28,14 @@ def _supported_keywords():
     return names
 
 
-def scan_target(
-    target_url: str,
-    resolved_target=None,
-    deadline: float | None = None,
+def validate_scan_options(
+    *,
     include_expanded_checks: bool = False,
     authorization_confirmed: bool = False,
     include_assessment_v1: bool = False,
     check_ids: list[str] | tuple[str, ...] | None = None,
-) -> dict:
-    """تمرير خيارات API إلى المحرك مع حماية التفويض والتوافق مع الإصدارات القديمة."""
+) -> None:
+    """Validate options and engine capabilities before DNS or network activity."""
     for name, value in (
         ("include_expanded_checks", include_expanded_checks),
         ("authorization_confirmed", authorization_confirmed),
@@ -51,6 +51,8 @@ def scan_target(
             raise ValueError("check_ids must not be empty")
         if any(not isinstance(item, str) or not item.strip() for item in check_ids):
             raise TypeError("each check ID must be a non-empty string")
+        if any(item != item.strip() for item in check_ids):
+            raise ValueError("check IDs must not contain surrounding whitespace")
         if len(check_ids) > 30:
             raise ValueError("check_ids exceeds the supported selection limit")
         if authorization_confirmed is not True:
@@ -70,11 +72,39 @@ def scan_target(
                 f"The installed scanner does not support {option}."
             )
 
+    if include_expanded_checks:
+        require_option("include_expanded_checks")
     if include_assessment_v1:
         require_option("include_assessment_v1")
     if check_ids is not None:
         require_option("check_ids")
+        normalizer = getattr(_scanner_report, "normalize_execution_selection", None)
+        if not callable(normalizer):
+            raise ScannerOptionUnavailable(
+                "The installed scanner does not expose selected-check validation."
+            )
+        normalizer(check_ids)
 
+
+def scan_target(
+    target_url: str,
+    resolved_target=None,
+    deadline: float | None = None,
+    include_expanded_checks: bool = False,
+    authorization_confirmed: bool = False,
+    include_assessment_v1: bool = False,
+    check_ids: list[str] | tuple[str, ...] | None = None,
+) -> dict:
+    """Forward validated API options while preserving compatibility with older engines."""
+    validate_scan_options(
+        include_expanded_checks=include_expanded_checks,
+        authorization_confirmed=authorization_confirmed,
+        include_assessment_v1=include_assessment_v1,
+        check_ids=check_ids,
+    )
+
+    supported = _supported_keywords()
+    accepts_any = "*" in supported
     kwargs = {}
     if resolved_target is not None:
         kwargs["resolved_target"] = resolved_target
