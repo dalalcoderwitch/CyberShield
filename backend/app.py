@@ -253,6 +253,7 @@ def create_app():
             }
             if include_expanded_checks:
                 scan_options["include_expanded_checks"] = True
+                scan_options["authorization_confirmed"] = authorization_confirmed
 
             report = scan_target(target_url, **scan_options)
 
