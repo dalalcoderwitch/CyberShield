@@ -35,16 +35,24 @@ class _ReportScreenState extends State<ReportScreen> {
     };
   }
 
+  Finding? _highlightedFinding;
+
   void _scrollToFinding(Finding finding) {
     final targetContext = _findingKeys[finding]?.currentContext;
     if (targetContext == null) return;
 
+    setState(() => _highlightedFinding = finding);
     Scrollable.ensureVisible(
       targetContext,
-      duration: const Duration(milliseconds: 550),
+      duration: const Duration(milliseconds: 650),
       curve: Curves.easeInOutCubic,
       alignment: 0.08,
     );
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (mounted && _highlightedFinding == finding) {
+        setState(() => _highlightedFinding = null);
+      }
+    });
   }
 
   @override
@@ -79,10 +87,6 @@ class _ReportScreenState extends State<ReportScreen> {
                     _buildCorrelationsSection(),
                   ],
                   const SizedBox(height: 24),
-                  if (report.findings.isNotEmpty) ...[
-                    _buildFindingIndex(),
-                    const SizedBox(height: 18),
-                  ],
                   const Text(
                     'تفاصيل نتائج الفحص',
                     style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
@@ -159,50 +163,338 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  // ملخص نتائج الفحوصات
+  // ملخص تفاعلي متجاوب: كل بطاقة تفتح نافذة نتائج قابلة للبحث.
   Widget _buildSummary() {
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: [
-        _SummaryCard(
-          title: 'إجمالي الفحوصات',
-          value: _summaryValue('total', report.findings.length),
-          color: const Color(0xFF8FA7C9),
-          icon: Icons.fact_check_outlined,
-        ),
-        _SummaryCard(
-          title: 'اجتازت',
-          value: _summaryValue('passed'),
-          color: accent,
-          icon: Icons.check_circle_outline,
-        ),
-        _SummaryCard(
-          title: 'تحذيرات',
-          value: _summaryValue('warning'),
-          color: const Color(0xFFFFC66D),
-          icon: Icons.warning_amber_outlined,
-        ),
-        _SummaryCard(
-          title: 'نتائج غير متحققة',
-          value: _summaryValue('not_verified'),
-          color: const Color(0xFF82B5F5),
-          icon: Icons.help_outline,
-        ),
-        _SummaryCard(
-          title: 'أخطاء',
-          value: _summaryValue('error'),
-          color: const Color(0xFFFF7373),
-          icon: Icons.error_outline,
-        ),
-        _SummaryCard(
-          title: 'تم تخطيها',
-          value: _summaryValue('skipped'),
-          color: muted,
-          icon: Icons.skip_next_outlined,
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1100
+            ? 6
+            : constraints.maxWidth >= 760
+                ? 3
+                : constraints.maxWidth >= 440
+                    ? 2
+                    : 1;
+        const spacing = 12.0;
+        final cardWidth =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+
+        final cards = <Widget>[
+          _SummaryCard(
+            title: 'إجمالي الفحوصات',
+            value: _summaryValue('total', report.findings.length),
+            color: const Color(0xFF8FA7C9),
+            icon: Icons.fact_check_outlined,
+            onTap: () => _showSummaryDialog(title: 'جميع نتائج الفحص'),
+          ),
+          _SummaryCard(
+            title: 'اجتازت',
+            value: _summaryValue('passed'),
+            color: accent,
+            icon: Icons.check_circle_outline,
+            onTap: () => _showSummaryDialog(
+              title: 'الفحوصات التي اجتازت',
+              status: 'passed',
+            ),
+          ),
+          _SummaryCard(
+            title: 'تحذيرات',
+            value: _summaryValue('warning'),
+            color: const Color(0xFFFFC66D),
+            icon: Icons.warning_amber_outlined,
+            onTap: () => _showSummaryDialog(
+              title: 'التحذيرات',
+              status: 'warning',
+            ),
+          ),
+          _SummaryCard(
+            title: 'نتائج غير متحققة',
+            value: _summaryValue('not_verified'),
+            color: const Color(0xFF82B5F5),
+            icon: Icons.help_outline,
+            onTap: () => _showSummaryDialog(
+              title: 'النتائج غير المتحققة',
+              status: 'not_verified',
+            ),
+          ),
+          _SummaryCard(
+            title: 'أخطاء',
+            value: _summaryValue('error'),
+            color: const Color(0xFFFF7373),
+            icon: Icons.error_outline,
+            onTap: () => _showSummaryDialog(
+              title: 'الأخطاء',
+              status: 'error',
+            ),
+          ),
+          _SummaryCard(
+            title: 'تم تخطيها',
+            value: _summaryValue('skipped'),
+            color: muted,
+            icon: Icons.skip_next_outlined,
+            onTap: () => _showSummaryDialog(
+              title: 'الفحوصات التي تم تخطيها',
+              status: 'skipped',
+            ),
+          ),
+        ];
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: cards
+              .map((card) => SizedBox(width: cardWidth, child: card))
+              .toList(),
+        );
+      },
     );
+  }
+
+  Future<void> _showSummaryDialog({
+    required String title,
+    String? status,
+  }) async {
+    final findings = report.findings
+        .where((finding) => status == null || finding.status == status)
+        .toList();
+
+    final selected = await showDialog<Finding>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.72),
+      builder: (dialogContext) {
+        var query = '';
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final filtered = findings.where((finding) {
+              final normalized = query.trim().toLowerCase();
+              return normalized.isEmpty ||
+                  finding.title.toLowerCase().contains(normalized) ||
+                  finding.checkId.toLowerCase().contains(normalized);
+            }).toList();
+
+            return Directionality(
+              textDirection: TextDirection.rtl,
+              child: Dialog(
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 24,
+                ),
+                backgroundColor: const Color(0xFF081A35),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  side: BorderSide(
+                    color: accent.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 560,
+                    maxHeight: 620,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.manage_search,
+                                color: accent,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    title,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${findings.length} نتيجة متاحة',
+                                    style: const TextStyle(
+                                      color: muted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'إغلاق',
+                              onPressed: () =>
+                                  Navigator.of(dialogContext).pop(),
+                              icon: const Icon(Icons.close, color: muted),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        TextField(
+                          onChanged: (value) =>
+                              setDialogState(() => query = value),
+                          decoration: InputDecoration(
+                            hintText: 'ابحث باسم الفحص أو معرّفه...',
+                            prefixIcon: const Icon(
+                              Icons.search,
+                              color: accent,
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFF020817),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(13),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Flexible(
+                          child: filtered.isEmpty
+                              ? const Center(
+                                  child: Padding(
+                                    padding: EdgeInsets.all(28),
+                                    child: Text(
+                                      'لا توجد نتائج مطابقة للبحث.',
+                                      style: TextStyle(color: muted),
+                                    ),
+                                  ),
+                                )
+                              : ListView.separated(
+                                  shrinkWrap: true,
+                                  itemCount: filtered.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(height: 8),
+                                  itemBuilder: (context, index) {
+                                    final finding = filtered[index];
+                                    final statusColor =
+                                        _statusColor(finding.status);
+                                    final severityColor =
+                                        _severityColor(finding.severity);
+
+                                    return Material(
+                                      color: const Color(0xFF0D2342),
+                                      borderRadius: BorderRadius.circular(13),
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(13),
+                                        onTap: () => Navigator.of(
+                                          dialogContext,
+                                        ).pop(finding),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 11,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Container(
+                                                width: 4,
+                                                height: 42,
+                                                decoration: BoxDecoration(
+                                                  color: severityColor,
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 11),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      finding.title,
+                                                      style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        fontSize: 13,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 5),
+                                                    Text(
+                                                      finding.checkId,
+                                                      textDirection:
+                                                          TextDirection.ltr,
+                                                      style: const TextStyle(
+                                                        color: muted,
+                                                        fontSize: 10,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.end,
+                                                children: [
+                                                  _StatusChip(
+                                                    label: _statusLabel(
+                                                      finding.status,
+                                                    ),
+                                                    color: statusColor,
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    _severityLabel(
+                                                      finding.severity,
+                                                    ),
+                                                    style: TextStyle(
+                                                      color: severityColor,
+                                                      fontSize: 10,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(width: 5),
+                                              const Icon(
+                                                Icons.chevron_left,
+                                                color: accent,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                        ),
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: () =>
+                                Navigator.of(dialogContext).pop(),
+                            icon: const Icon(Icons.close, size: 16),
+                            label: const Text('إغلاق النافذة'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (!mounted || selected == null) return;
+    _scrollToFinding(selected);
   }
 
   // الارتباطات الأمنية: سياق إضافي للنتائج وليس فحوصات جديدة.
@@ -369,58 +661,6 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  Widget _buildFindingIndex() {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF29364C)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'قائمة الفحوصات',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'اضغط على اسم الفحص للانتقال مباشرة إلى نتيجته',
-            style: TextStyle(color: muted, fontSize: 12),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: report.findings.map((finding) {
-              final color = _severityColor(finding.severity);
-
-              return ActionChip(
-                backgroundColor: color.withValues(alpha: 0.15),
-                side: BorderSide(
-                  color: color.withValues(alpha: 0.65),
-                ),
-                label: Text(
-                  'انتقال: ${finding.title}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                  ),
-                ),
-                tooltip: finding.checkId,
-                onPressed: () => _scrollToFinding(finding),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
   // Display TLS and HTTP headers separately without changing Ahmad's cards.
   // Unknown and later-week checks always remain visible in another group.
   // Group only findings present in the API response; do not alter their status.
@@ -524,17 +764,33 @@ class _ReportScreenState extends State<ReportScreen> {
   Widget _buildFindingCard(Finding finding) {
     final color = _statusColor(finding.status);
     final severityColor = _severityColor(finding.severity);
-    return Container(
+    final isHighlighted = _highlightedFinding == finding;
+    return AnimatedContainer(
       key: _findingKeys[finding],
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
       margin: const EdgeInsets.only(bottom: 13),
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: severityColor.withValues(alpha: 0.16),
+        color: isHighlighted
+            ? accent.withValues(alpha: 0.18)
+            : cardColor,
         borderRadius: BorderRadius.circular(17),
         border: Border.all(
-          color: severityColor.withValues(alpha: 0.85),
-          width: 1.5,
+          color: isHighlighted
+              ? accent
+              : severityColor.withValues(alpha: 0.65),
+          width: isHighlighted ? 2 : 1,
         ),
+        boxShadow: isHighlighted
+            ? [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.22),
+                  blurRadius: 22,
+                  spreadRadius: 2,
+                ),
+              ]
+            : const [],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -992,43 +1248,89 @@ class _SummaryCard extends StatelessWidget {
   final int value;
   final Color color;
   final IconData icon;
+  final VoidCallback onTap;
 
   const _SummaryCard({
     required this.title,
     required this.value,
     required this.color,
     required this.icon,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 145,
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: ReportScreen.cardColor,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFF29364C)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 23),
-          const SizedBox(height: 12),
-          Text(
-            value.toString(),
-            style: TextStyle(
-              color: color,
-              fontSize: 25,
-              fontWeight: FontWeight.bold,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(17),
+        child: Ink(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [
+                color.withValues(alpha: 0.13),
+                ReportScreen.cardColor,
+              ],
             ),
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: color.withValues(alpha: 0.38)),
           ),
-          const SizedBox(height: 5),
-          Text(
-            title,
-            style: const TextStyle(color: ReportScreen.muted, fontSize: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Icon(icon, color: color, size: 23),
+                  Icon(
+                    Icons.north_west,
+                    color: color.withValues(alpha: 0.65),
+                    size: 15,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 13),
+              Text(
+                value.toString(),
+                style: TextStyle(
+                  color: color,
+                  fontSize: 27,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: ReportScreen.muted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 9),
+              Row(
+                children: [
+                  Icon(Icons.touch_app, size: 13, color: color),
+                  const SizedBox(width: 4),
+                  Text(
+                    'عرض النتائج',
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
