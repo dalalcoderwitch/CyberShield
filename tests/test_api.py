@@ -4209,3 +4209,26 @@ def test_scan_rejects_selected_checks_without_authorization_before_dns(monkeypat
 
     assert response.status_code == 403
     assert response.json["error"]["code"] == "AUTHORIZATION_REQUIRED"
+
+
+def test_scan_api_rejects_unavailable_selection_before_dns(monkeypatch):
+    """Selected collection is not silently accepted by an older scanner engine."""
+    app = api_module.create_app()
+    client = app.test_client()
+
+    def unexpected_resolution(*args, **kwargs):
+        raise AssertionError("Unsupported selection must fail before DNS")
+
+    monkeypatch.setattr(api_module, "resolve_target", unexpected_resolution)
+
+    response = client.post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": True,
+            "check_ids": ["dns_spf"],
+        },
+    )
+
+    assert response.status_code == 501
+    assert response.json["error"]["code"] == "SCANNER_OPTION_UNAVAILABLE"
