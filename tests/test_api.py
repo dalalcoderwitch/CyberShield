@@ -3959,3 +3959,133 @@ def test_backend_scanner_supports_legacy_engine_after_authorization(monkeypatch)
         "include_expanded_checks": True,
     }
 
+
+
+def test_backend_scanner_forwards_assessment_and_selected_checks(monkeypatch):
+    """The Backend adapter forwards the new opt-in scanner options unchanged."""
+    captured = {}
+
+    def fake_engine(target_url, **kwargs):
+        captured["target_url"] = target_url
+        captured["kwargs"] = kwargs
+        return {"status": "completed"}
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", fake_engine)
+
+    report = scanner_adapter.scan_target(
+        "https://example.com",
+        resolved_target=object(),
+        deadline=123.0,
+        authorization_confirmed=True,
+        include_assessment_v1=True,
+        check_ids=["dns_spf", "header_hsts"],
+    )
+
+    assert report == {"status": "completed"}
+    assert captured["target_url"] == "https://example.com"
+    assert captured["kwargs"]["include_assessment_v1"] is True
+    assert captured["kwargs"]["check_ids"] == ["dns_spf", "header_hsts"]
+    assert captured["kwargs"]["authorization_confirmed"] is True
+    assert captured["kwargs"]["deadline"] == 123.0
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"check_ids": []},
+        {"check_ids": "header_hsts"},
+        {"check_ids": ["" ]},
+        {"check_ids": ["header_hsts", 7]},
+        {"check_ids": [" header_hsts"]},
+        {"check_ids": ["header_hsts"] * 31},
+        {"include_assessment_v1": "true"},
+        {"check_ids": ["header_hsts"], "include_expanded_checks": True},
+    ],
+)
+def test_scan_rejects_invalid_new_scan_options_before_resolution(monkeypatch, payload):
+    """Invalid selection options are rejected before DNS or scanner execution."""
+    app = api_module.create_app()
+    client = app.test_client()
+
+    def unexpected_resolution(*args, **kwargs):
+        raise AssertionError("DNS resolution must not run for invalid options")
+
+    monkeypatch.setattr(api_module, "resolve_target", unexpected_resolution)
+    request_payload = {
+        "target_url": "https://example.com",
+        "authorization_confirmed": True,
+        **payload,
+    }
+
+    response = client.post("/api/v1/scan", json=request_payload)
+
+    assert response.status_code == 400
+    assert response.json["error"]["code"] == "INVALID_REQUEST"
+
+
+def test_scan_api_forwards_assessment_and_selected_checks(monkeypatch):
+    """The Flask route forwards only explicitly requested new options."""
+    app = api_module.create_app()
+    client = app.test_client()
+    resolved = object()
+    captured = {}
+
+    monkeypatch.setattr(
+        api_module,
+        "resolve_target",
+        lambda target_url, deadline=None: (resolved, None),
+    )
+
+    def fake_scan(target_url, **kwargs):
+        captured["target_url"] = target_url
+        captured["kwargs"] = kwargs
+        return {"status": "completed"}
+
+    monkeypatch.setattr(api_module, "scan_target", fake_scan)
+
+    response = client.post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": True,
+            "include_assessment_v1": True,
+            "check_ids": ["dns_spf", "header_hsts"],
+        },
+    )
+
+    assert response.status_code == 200
+    assert captured["target_url"] == "https://example.com"
+    assert captured["kwargs"]["resolved_target"] is resolved
+    assert captured["kwargs"]["include_assessment_v1"] is True
+    assert captured["kwargs"]["check_ids"] == ["dns_spf", "header_hsts"]
+    assert captured["kwargs"]["authorization_confirmed"] is True
+
+
+def test_scan_api_reports_unavailable_scanner_option(monkeypatch):
+    """Older scanner engines return a clear 501 instead of a generic server error."""
+    app = api_module.create_app()
+    client = app.test_client()
+    resolved = object()
+
+    monkeypatch.setattr(
+        api_module,
+        "resolve_target",
+        lambda target_url, deadline=None: (resolved, None),
+    )
+
+    def legacy_engine(target_url, resolved_target=None, deadline=None):
+        return {"status": "completed"}
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", legacy_engine)
+
+    response = client.post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": True,
+            "include_assessment_v1": True,
+        },
+    )
+
+    assert response.status_code == 501
+    assert response.json["error"]["code"] == "SCANNER_OPTION_UNAVAILABLE"
