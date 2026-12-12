@@ -3971,6 +3971,12 @@ def test_backend_scanner_forwards_assessment_and_selected_checks(monkeypatch):
         return {"status": "completed"}
 
     monkeypatch.setattr(scanner_adapter, "_scan_target", fake_engine)
+    monkeypatch.setattr(
+        scanner_adapter._scanner_report,
+        "normalize_execution_selection",
+        lambda check_ids: tuple(check_ids),
+        raising=False,
+    )
 
     report = scanner_adapter.scan_target(
         "https://example.com",
