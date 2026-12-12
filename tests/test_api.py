@@ -3913,3 +3913,49 @@ def test_backend_scanner_forwards_expanded_authorization(monkeypatch):
     assert captured["kwargs"]["include_expanded_checks"] is True
     assert captured["kwargs"]["authorization_confirmed"] is True
     assert captured["kwargs"]["deadline"] == 123.0
+
+def test_backend_scanner_rejects_expanded_checks_without_authorization(monkeypatch):
+    """The backend adapter must fail closed before calling older scanner engines."""
+    called = False
+
+    def unexpected_engine(target_url, **kwargs):
+        nonlocal called
+        called = True
+        raise AssertionError("The engine must not run without authorization.")
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", unexpected_engine)
+
+    with pytest.raises(PermissionError, match="Explicit authorization required"):
+        scanner_adapter.scan_target(
+            "https://example.com",
+            include_expanded_checks=True,
+            authorization_confirmed=False,
+        )
+
+    assert called is False
+
+
+def test_backend_scanner_supports_legacy_engine_after_authorization(monkeypatch):
+    """Older report engines remain callable only through the authorized adapter."""
+    captured = {}
+
+    def legacy_engine(target_url, resolved_target=None, deadline=None,
+                      include_expanded_checks=False):
+        captured["target_url"] = target_url
+        captured["include_expanded_checks"] = include_expanded_checks
+        return {"status": "completed"}
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", legacy_engine)
+
+    report = scanner_adapter.scan_target(
+        "https://example.com",
+        include_expanded_checks=True,
+        authorization_confirmed=True,
+    )
+
+    assert report == {"status": "completed"}
+    assert captured == {
+        "target_url": "https://example.com",
+        "include_expanded_checks": True,
+    }
+
