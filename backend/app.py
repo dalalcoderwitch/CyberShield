@@ -4,7 +4,7 @@ from threading import BoundedSemaphore, Lock
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
-from backend.scanner import scan_target
+from backend.scanner import scan_target, ScannerOptionUnavailable
 # Use the detailed resolver so DNS failures remain distinguishable at the API layer.
 from security_scanner.scanner import resolve_target_with_status as resolve_target
 
@@ -119,6 +119,23 @@ def create_app():
         include_expanded_checks = data.get(
             "include_expanded_checks", False
         )
+        include_assessment_v1 = data.get("include_assessment_v1", False)
+        check_ids = data.get("check_ids")
+
+        invalid_check_ids = (
+            check_ids is not None
+            and (
+                not isinstance(check_ids, list)
+                or not check_ids
+                or len(check_ids) > 30
+                or any(
+                    not isinstance(check_id, str)
+                    or not check_id
+                    or check_id != check_id.strip()
+                    for check_id in check_ids
+                )
+            )
+        )
 
         if (
             not isinstance(target_url, str)
@@ -127,6 +144,9 @@ def create_app():
             or len(target_url) > 2048
             or not isinstance(authorization_confirmed, bool)
             or not isinstance(include_expanded_checks, bool)
+            or not isinstance(include_assessment_v1, bool)
+            or invalid_check_ids
+            or (check_ids is not None and include_expanded_checks)
         ):
             return jsonify({
                 "error": {
@@ -254,6 +274,11 @@ def create_app():
             if include_expanded_checks:
                 scan_options["include_expanded_checks"] = True
                 scan_options["authorization_confirmed"] = authorization_confirmed
+            if include_assessment_v1:
+                scan_options["include_assessment_v1"] = True
+            if check_ids is not None:
+                scan_options["check_ids"] = check_ids
+                scan_options["authorization_confirmed"] = authorization_confirmed
 
             report = scan_target(target_url, **scan_options)
 
@@ -262,6 +287,27 @@ def create_app():
 
             return jsonify(report), 200
 
+        except ScannerOptionUnavailable:
+            return jsonify({
+                "error": {
+                    "code": "SCANNER_OPTION_UNAVAILABLE",
+                    "message": "خيار الفحص المطلوب غير متاح في إصدار محرك الفحص الحالي.",
+                }
+            }), 501
+        except (TypeError, ValueError):
+            return jsonify({
+                "error": {
+                    "code": "INVALID_SCAN_OPTIONS",
+                    "message": "خيارات الفحص المحددة غير صالحة.",
+                }
+            }), 400
+        except PermissionError:
+            return jsonify({
+                "error": {
+                    "code": "AUTHORIZATION_REQUIRED",
+                    "message": "يجب تأكيد امتلاك تصريح للفحص المحدد.",
+                }
+            }), 403
         except Exception:
             # عدم تسجيل تفاصيل الاستثناء؛ فقد تحتوي على بيانات حساسة.
             app.logger.error(
