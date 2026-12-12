@@ -80,3 +80,32 @@ def test_rate_limit_isolated_by_source_and_expires_after_window(monkeypatch):
         "resolve": api_module._SCAN_RATE_LIMIT_REQUESTS + 2,
         "scan": api_module._SCAN_RATE_LIMIT_REQUESTS + 2,
     }
+
+
+def test_rate_limit_bounds_sources_and_reclaims_expired_entries(monkeypatch):
+    """A full source table rejects new sources until stale entries expire."""
+    monkeypatch.setattr(api_module, "_SCAN_RATE_LIMIT_MAX_SOURCES", 2)
+    app = api_module.create_app()
+    client = app.test_client()
+    calls = {"resolve": 0, "scan": 0}
+    _patch_successful_scan(monkeypatch, calls)
+
+    clock = {"now": 2000.0}
+    monkeypatch.setattr(
+        api_module.time,
+        "monotonic",
+        lambda: clock["now"],
+    )
+
+    assert _post_scan(client, "198.51.100.20").status_code == 200
+    assert _post_scan(client, "198.51.100.21").status_code == 200
+
+    rejected = _post_scan(client, "198.51.100.22")
+    assert rejected.status_code == 429
+    assert rejected.get_json()["error"]["code"] == "RATE_LIMIT_EXCEEDED"
+    assert calls == {"resolve": 2, "scan": 2}
+
+    # Expired source entries are removed before deciding whether the table is full.
+    clock["now"] += api_module._SCAN_RATE_LIMIT_WINDOW_SECONDS + 0.1
+    assert _post_scan(client, "198.51.100.22").status_code == 200
+    assert calls == {"resolve": 3, "scan": 3}
