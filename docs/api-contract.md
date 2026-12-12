@@ -1,10 +1,10 @@
 # CyberShield — API Contract
 
-**Version:** 1.3
+**Version:** 1.4
 
 **Scope:** Project 1 — Website Security Assessment
 
-**Status:** Backend contract baseline — implementation and API tests checked against `main` on 2026-11-16; Flutter adoption and end-to-end integration remain pending
+**Status:** Backend branch contract update — request validation and adapter tests added on `bilsan/week4-dns-api-contract`; scanner-engine and Flutter adoption require their owners' integration
 
 ## 1. Purpose
 
@@ -87,11 +87,13 @@ Content type:
 |---|---|---|---|
 | `target_url` | string | Yes | Requested target URL |
 | `authorization_confirmed` | boolean | Yes | Confirms that the user states they have appropriate authorization |
-| `include_expanded_checks` | boolean | No | Requests the additional implemented checks; defaults to `false` when omitted |
+| `include_expanded_checks` | boolean | No | Requests the expanded report; defaults to `false` when omitted |
+| `include_assessment_v1` | boolean | No | Requests the versioned `assessment_v1` interpretation; defaults to `false` |
+| `check_ids` | array of strings | No | Requests bounded selective collection for the listed check IDs; requires authorization and cannot be combined with `include_expanded_checks` |
 
 The server must validate the request independently.
 
-The optional `include_expanded_checks` field must be a boolean when supplied; a non-boolean value is rejected as `INVALID_REQUEST`. Omitted values default to `false`. The Flutter client currently requests expanded checks.
+The optional `include_expanded_checks` and `include_assessment_v1` fields must be booleans when supplied; a non-boolean value is rejected as `INVALID_REQUEST`. Omitted values default to `false`. `check_ids`, when supplied, must be a non-empty JSON array containing at most 30 non-empty, trimmed strings. Invalid shape, an empty array, or more than 30 entries is rejected as `INVALID_REQUEST` before DNS resolution. The scanner validates registered and selectable IDs. Selected collection requires `authorization_confirmed: true` and cannot be combined with `include_expanded_checks`. Duplicate IDs are collapsed by the scanner. These options are forwarded by the Backend adapter only when the installed scanner exposes the corresponding capability; otherwise the API returns `501 SCANNER_OPTION_UNAVAILABLE` rather than silently ignoring the request.
 
 The authorization confirmation is not, by itself, a technical security
 control and does not make an otherwise prohibited target safe.
@@ -288,6 +290,31 @@ or `false`, both fields are omitted. In expanded mode, `correlations` is
 an array and may be empty when no correlation rule is satisfied; the
 rules-version field is still present.
 
+### Versioned assessment metadata
+
+When `include_assessment_v1` is `true`, the report includes the
+top-level `assessment_v1` object. When omitted or `false`, that field
+is omitted. The assessment is an interpretation of collected findings
+and evidence; it does not perform additional network collection.
+
+The object contains:
+
+- `version`: assessment schema version (currently `1`).
+- `policy_version`: assessment policy identifier.
+- `summary.total`: number of assessment result rows.
+- `summary.assessment_states`: counts for `completed`, `inconclusive`,
+  `operational_failure`, `not_applicable`, and `not_run`.
+- `summary.security_verdicts`: counts for `PASS`,
+  `SECURITY_MISCONFIGURATION`, and `VULNERABILITY`.
+- `summary.vulnerabilities`: potential and confirmed vulnerability counts.
+- `results`: registry-ordered rows keyed by `check_id`, including
+  assessment state, security verdict, verification level, reason code,
+  evidence scope, applicability, severity, and confidence.
+
+For selective collection, `assessment_v1.results` contains the selected
+check IDs in registry order. A selected check that was not collected is
+represented as `not_run`; it must not be interpreted as a pass.
+
 Each correlation is contextual information about existing findings. It
 is not a new finding, does not prove an exploit chain, and must not be
 added to `findings` or any `summary` counter. The API passes this metadata
@@ -432,6 +459,8 @@ avoid exposing internal exception details.
 | HTTP status | Error code | Meaning |
 |---|---|---|
 | `400` | `INVALID_REQUEST` | Request JSON or fields are invalid |
+| `400` | `INVALID_SCAN_OPTIONS` | Scanner rejected an invalid or incompatible selection option |
+| `501` | `SCANNER_OPTION_UNAVAILABLE` | The installed scanner engine does not expose a requested optional capability |
 | `403` | `AUTHORIZATION_REQUIRED` | Authorization confirmation is false |
 | `403` | `TARGET_NOT_ALLOWED` | The target is rejected by the target security policy |
 | `502` | `DNS_RESOLUTION_FAILED` | DNS resolution failed or returned no usable addresses |
