@@ -83,11 +83,8 @@ Future<void> _show(WidgetTester tester, ScanReport report) async {
 
 Future<void> _findByScrolling(WidgetTester tester, String value) async {
   final finder = find.text(value);
-  await tester.scrollUntilVisible(
-    finder,
-    300,
-    scrollable: find.byType(Scrollable).first,
-  );
+  expect(finder, findsOneWidget);
+  await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   expect(finder, findsOneWidget);
 }
@@ -120,7 +117,7 @@ void main() {
 
   testWidgets('all five statuses have readable Arabic text', (tester) async {
     final statuses = ['passed', 'warning', 'not_verified', 'error', 'skipped'];
-    final labels = ['اجتاز', 'تحذير', 'غير متحقق', 'خطأ', 'تم تخطيه'];
+    final labels = ['ناجح', 'تحذير', 'قيد التحقق', 'خطأ', 'تم تخطيه'];
     final report = _report([
       for (var i = 0; i < statuses.length; i++)
         _finding('status_$i', status: statuses[i]),

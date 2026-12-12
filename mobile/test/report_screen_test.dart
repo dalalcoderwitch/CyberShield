@@ -49,20 +49,14 @@ void main() {
 
       Future<void> checkVisibleText(String text) async {
         final finder = find.text(text);
-
-        await tester.scrollUntilVisible(
-          finder,
-          250,
-          scrollable: find.byType(Scrollable).first,
-        );
-
+        expect(finder, findsOneWidget);
+        await tester.ensureVisible(finder);
         await tester.pumpAndSettle();
-
         expect(finder, findsOneWidget);
       }
 
       await checkVisibleText('فحص اتصال HTTPS');
-      await checkVisibleText('اجتاز');
+      await checkVisibleText('ناجح');
       await checkVisibleText('تم إنشاء اتصال HTTPS بنجاح.');
       await checkVisibleText('استمر باستخدام HTTPS.');
       await checkVisibleText('هذا تقييم أولي محدود.');
@@ -110,14 +104,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('30'), findsOneWidget);
-      expect(find.text('غير متحقق'), findsWidgets);
+      expect(find.text('قيد التحقق'), findsWidgets);
 
       final lastFinding = find.text('فحص موسع 30');
-      await tester.scrollUntilVisible(
-        lastFinding,
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      expect(lastFinding, findsOneWidget);
+      await tester.ensureVisible(lastFinding);
       await tester.pumpAndSettle();
 
       expect(lastFinding, findsOneWidget);
