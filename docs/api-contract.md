@@ -231,6 +231,29 @@ finding and must not cause the other findings or the report to be discarded.
 The summary counts findings by their original statuses; these seven checks
 are not separate from the `findings` array.
 
+### Week 4 DNS, Cache, and Passive Indicator Findings
+
+Expanded mode also includes the following seven Week 4 findings in the same
+`findings` array and with the same nine-field finding contract:
+
+| Group | Check ID |
+|---|---|
+| Email DNS policy | `dns_spf` |
+| Email DNS policy | `dns_dmarc` |
+| DNS integrity | `dnssec` |
+| Passive DNS indicators | `subdomain_takeover_indicators` |
+| Response cache policy | `cache_security` |
+| Passive client-side indicators | `xss_passive_indicators` |
+| Passive client-side indicators | `sqli_passive_indicators` |
+
+These findings are produced by the report/scanner layer. Flask passes their
+finding fields through without performing additional DNS queries, changing
+their status, recalculating severity or confidence, or treating passive
+indicators as confirmed exploitation. A `not_verified`, `error`, or
+`skipped` result remains distinct from `passed`; an individual finding
+must not remove the other findings from the report. All seven findings are
+included in the normal `findings` array and summary counts.
+
 ### Report field semantics
 
 | Field | Meaning |
