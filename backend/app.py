@@ -280,34 +280,35 @@ def create_app():
                 scan_options["check_ids"] = check_ids
                 scan_options["authorization_confirmed"] = authorization_confirmed
 
-            report = scan_target(target_url, **scan_options)
+            try:
+                report = scan_target(target_url, **scan_options)
+            except ScannerOptionUnavailable:
+                return jsonify({
+                    "error": {
+                        "code": "SCANNER_OPTION_UNAVAILABLE",
+                        "message": "خيار الفحص المطلوب غير متاح في إصدار محرك الفحص الحالي.",
+                    }
+                }), 501
+            except (TypeError, ValueError):
+                return jsonify({
+                    "error": {
+                        "code": "INVALID_SCAN_OPTIONS",
+                        "message": "خيارات الفحص المحددة غير صالحة.",
+                    }
+                }), 400
+            except PermissionError:
+                return jsonify({
+                    "error": {
+                        "code": "AUTHORIZATION_REQUIRED",
+                        "message": "يجب تأكيد امتلاك تصريح للفحص المحدد.",
+                    }
+                }), 403
 
             if time.monotonic() >= deadline:
                 return scan_timeout_response()
 
             return jsonify(report), 200
 
-        except ScannerOptionUnavailable:
-            return jsonify({
-                "error": {
-                    "code": "SCANNER_OPTION_UNAVAILABLE",
-                    "message": "خيار الفحص المطلوب غير متاح في إصدار محرك الفحص الحالي.",
-                }
-            }), 501
-        except (TypeError, ValueError):
-            return jsonify({
-                "error": {
-                    "code": "INVALID_SCAN_OPTIONS",
-                    "message": "خيارات الفحص المحددة غير صالحة.",
-                }
-            }), 400
-        except PermissionError:
-            return jsonify({
-                "error": {
-                    "code": "AUTHORIZATION_REQUIRED",
-                    "message": "يجب تأكيد امتلاك تصريح للفحص المحدد.",
-                }
-            }), 403
         except Exception:
             # عدم تسجيل تفاصيل الاستثناء؛ فقد تحتوي على بيانات حساسة.
             app.logger.error(
