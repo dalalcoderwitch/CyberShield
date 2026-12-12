@@ -2870,6 +2870,100 @@ def _patch_expanded_cookie_api_dependencies(
     )
 
 
+def test_scan_api_preserves_dns_results_and_isolates_single_check_failure(
+    monkeypatch,
+):
+    """Preserve DNS evaluator outcomes through Flask and retain partial reports."""
+    from security_scanner.checks.result import CheckResult
+
+    _patch_expanded_cookie_api_dependencies(
+        monkeypatch,
+        cookie_evidence_available=False,
+        cookie_observations=(),
+        raw_set_cookie="",
+    )
+
+    expected = {
+        "dns_spf": ("warning", "SPF fixture evidence"),
+        "dns_dmarc": ("not_verified", "DMARC fixture evidence"),
+        "dnssec": ("error", "DNSSEC fixture evidence"),
+        "subdomain_takeover_indicators": (
+            "warning",
+            "Takeover fixture evidence",
+        ),
+    }
+    observed = {}
+
+    def make_result(check_id, status, evidence):
+        return CheckResult(
+            check_id=check_id,
+            title=f"{check_id} fixture",
+            status=status,
+            severity="medium" if status == "warning" else "info",
+            confidence="low",
+            evidence=evidence,
+            explanation=f"Preserved API result for {check_id}.",
+            recommendation=f"Review {check_id} evidence.",
+            limitations=("Controlled Backend API integration fixture.",),
+        )
+
+    def evaluator(check_id):
+        def run(domain, deadline=None):
+            observed[check_id] = {"domain": domain, "deadline": deadline}
+            status, evidence = expected[check_id]
+            return make_result(check_id, status, evidence)
+        return run
+
+    monkeypatch.setattr(
+        "security_scanner.report.evaluate_spf_domain",
+        evaluator("dns_spf"),
+    )
+    monkeypatch.setattr(
+        "security_scanner.report.evaluate_dmarc_domain",
+        evaluator("dns_dmarc"),
+    )
+    monkeypatch.setattr(
+        "security_scanner.report.evaluate_dnssec_domain",
+        evaluator("dnssec"),
+    )
+    monkeypatch.setattr(
+        "security_scanner.report.evaluate_takeover_domain",
+        evaluator("subdomain_takeover_indicators"),
+    )
+
+    app = api_module.create_app()
+    response = app.test_client().post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": True,
+            "include_expanded_checks": True,
+        },
+    )
+
+    assert response.status_code == 200
+    report = response.get_json()
+    findings = {item["check_id"]: item for item in report["findings"]}
+
+    for check_id, (expected_status, expected_evidence) in expected.items():
+        finding = findings[check_id]
+        assert finding["status"] == expected_status
+        assert finding["evidence"] == expected_evidence
+        assert finding["title"]
+        assert finding["explanation"]
+        assert finding["recommendation"]
+        assert isinstance(finding["limitations"], list)
+        assert observed[check_id]["domain"] == "example.com"
+        assert observed[check_id]["deadline"] is not None
+
+    assert report["status"] == "completed"
+    assert len(report["findings"]) == report["summary"]["total"] == 30
+    for status in ("passed", "warning", "not_verified", "error", "skipped"):
+        assert report["summary"][status] == sum(
+            item["status"] == status for item in report["findings"]
+        )
+
+
 def test_scan_api_aggregates_multiple_cookie_attributes_without_disclosing_values(
     monkeypatch,
     caplog,
