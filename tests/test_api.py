@@ -2964,6 +2964,98 @@ def test_scan_api_preserves_dns_results_and_isolates_single_check_failure(
         )
 
 
+def test_scan_api_preserves_cache_and_passive_results(monkeypatch):
+    """Preserve cache and passive evaluator outcomes through the Flask API."""
+    from security_scanner.checks.result import CheckResult
+
+    _patch_expanded_cookie_api_dependencies(
+        monkeypatch,
+        cookie_evidence_available=False,
+        cookie_observations=(),
+        raw_set_cookie="",
+    )
+
+    expected = {
+        "cache_security": ("warning", "Cache fixture evidence", "medium", "high"),
+        "xss_passive_indicators": (
+            "not_verified",
+            "XSS passive fixture evidence",
+            "info",
+            "low",
+        ),
+        "sqli_passive_indicators": (
+            "warning",
+            "SQLi passive fixture evidence",
+            "low",
+            "medium",
+        ),
+    }
+
+    def make_result(check_id, status, evidence, severity, confidence):
+        return CheckResult(
+            check_id=check_id,
+            title=f"{check_id} fixture",
+            status=status,
+            severity=severity,
+            confidence=confidence,
+            evidence=evidence,
+            explanation=f"Preserved API result for {check_id}.",
+            recommendation=f"Review {check_id} evidence.",
+            limitations=("Controlled Backend API integration fixture.",),
+        )
+
+    cache_result = make_result("cache_security", *expected["cache_security"])
+    xss_result = make_result(
+        "xss_passive_indicators",
+        *expected["xss_passive_indicators"],
+    )
+    sqli_result = make_result(
+        "sqli_passive_indicators",
+        *expected["sqli_passive_indicators"],
+    )
+
+    monkeypatch.setattr(
+        "security_scanner.report.evaluate_cache_evidence",
+        lambda evidence: (cache_result,),
+    )
+    monkeypatch.setattr(
+        "security_scanner.report.evaluate_passive_evidence",
+        lambda evidence: (xss_result, sqli_result),
+    )
+
+    app = api_module.create_app()
+    response = app.test_client().post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": True,
+            "include_expanded_checks": True,
+        },
+    )
+
+    assert response.status_code == 200
+    report = response.get_json()
+    findings = {item["check_id"]: item for item in report["findings"]}
+
+    for check_id, (status, evidence, severity, confidence) in expected.items():
+        finding = findings[check_id]
+        assert finding["status"] == status
+        assert finding["evidence"] == evidence
+        assert finding["severity"] == severity
+        assert finding["confidence"] == confidence
+        assert finding["title"]
+        assert finding["explanation"]
+        assert finding["recommendation"]
+        assert isinstance(finding["limitations"], list)
+
+    assert report["status"] == "completed"
+    assert len(report["findings"]) == report["summary"]["total"] == 30
+    for status in ("passed", "warning", "not_verified", "error", "skipped"):
+        assert report["summary"][status] == sum(
+            item["status"] == status for item in report["findings"]
+        )
+
+
 def test_scan_api_aggregates_multiple_cookie_attributes_without_disclosing_values(
     monkeypatch,
     caplog,
