@@ -4035,6 +4035,7 @@ def test_scan_api_forwards_assessment_and_selected_checks(monkeypatch):
         "resolve_target",
         lambda target_url, deadline=None: (resolved, None),
     )
+    monkeypatch.setattr(api_module, "validate_scan_options", lambda **kwargs: None)
 
     def fake_scan(target_url, **kwargs):
         captured["target_url"] = target_url
@@ -4089,3 +4090,93 @@ def test_scan_api_reports_unavailable_scanner_option(monkeypatch):
 
     assert response.status_code == 501
     assert response.json["error"]["code"] == "SCANNER_OPTION_UNAVAILABLE"
+
+
+def test_scan_api_rejects_unavailable_assessment_before_dns(monkeypatch):
+    """Unsupported assessment options fail before target resolution or network activity."""
+    app = api_module.create_app()
+    client = app.test_client()
+
+    def unexpected_resolution(*args, **kwargs):
+        raise AssertionError("Capability checks must run before DNS resolution")
+
+    monkeypatch.setattr(api_module, "resolve_target", unexpected_resolution)
+
+    response = client.post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": True,
+            "include_assessment_v1": True,
+        },
+    )
+
+    assert response.status_code == 501
+    assert response.json["error"]["code"] == "SCANNER_OPTION_UNAVAILABLE"
+
+
+def test_backend_scanner_validates_selection_using_engine_registry(monkeypatch):
+    """Selected IDs are checked against the scanner's authoritative registry."""
+    def fake_engine(
+        target_url,
+        resolved_target=None,
+        deadline=None,
+        include_expanded_checks=False,
+        authorization_confirmed=False,
+        *,
+        include_assessment_v1=False,
+        check_ids=None,
+    ):
+        return {"status": "completed"}
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", fake_engine)
+    monkeypatch.setattr(
+        scanner_adapter._scanner_report,
+        "normalize_execution_selection",
+        lambda check_ids: tuple(check_ids),
+        raising=False,
+    )
+
+    scanner_adapter.validate_scan_options(
+        authorization_confirmed=True,
+        include_assessment_v1=True,
+        check_ids=["dns_spf", "header_hsts"],
+    )
+
+
+def test_backend_scanner_rejects_unregistered_selection_before_engine(monkeypatch):
+    """Unknown or non-selectable IDs fail during preflight, before a scan starts."""
+    called = False
+
+    def fake_engine(
+        target_url,
+        resolved_target=None,
+        deadline=None,
+        include_expanded_checks=False,
+        authorization_confirmed=False,
+        *,
+        include_assessment_v1=False,
+        check_ids=None,
+    ):
+        nonlocal called
+        called = True
+        return {"status": "completed"}
+
+    def reject_selection(check_ids):
+        raise ValueError("Unknown or unavailable check ID")
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", fake_engine)
+    monkeypatch.setattr(
+        scanner_adapter._scanner_report,
+        "normalize_execution_selection",
+        reject_selection,
+        raising=False,
+    )
+
+    with pytest.raises(ValueError, match="Unknown or unavailable"):
+        scanner_adapter.validate_scan_options(
+            authorization_confirmed=True,
+            check_ids=["not_registered"],
+        )
+
+    assert called is False
