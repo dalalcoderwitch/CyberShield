@@ -139,6 +139,8 @@ The parameterized Flask/report integration regression `test_scan_api_preserves_w
 
 The parameterized API regression `test_scan_api_preserves_week2_header_evaluator_results` runs the real report engine through Flask with strict, missing, and unsafe/malformed values for Referrer-Policy and Permissions-Policy. It checks status/severity preservation, summary consistency, and that raw header values are not echoed into report evidence.
 
+The Week 4 Backend API regressions `test_scan_api_preserves_dns_results_and_isolates_single_check_failure` and `test_scan_api_preserves_cache_and_passive_results` exercise the Flask route with the real report engine and controlled evaluator results. Together they verify pass-through for all seven Week 4 findings: SPF, DMARC, DNSSEC, passive takeover indicators, cache security, passive XSS, and passive SQLi. They check that status and finding details survive the API boundary, that the report still contains all 30 findings, and that summary counters match the returned findings. The fixtures isolate external DNS and HTTP behavior; they do not claim live public-DNS or external-network verification.
+
 ### 6.2 Report Tests — tests/test_report.py
 
 Representative report tests include:

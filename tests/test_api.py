@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 import backend.app as api_module
+import backend.scanner as scanner_adapter
 
 
 def test_health_endpoint():
@@ -1131,10 +1132,12 @@ def test_scan_api_preserves_week2_findings_and_partial_results(monkeypatch):
         resolved_target=None,
         deadline=None,
         include_expanded_checks=False,
+        authorization_confirmed=False,
     ):
         captured["scan_url"] = url
         captured["resolved_target"] = resolved_target
         captured["include_expanded_checks"] = include_expanded_checks
+        captured["authorization_confirmed"] = authorization_confirmed
         return engine_report
 
     monkeypatch.setattr(api_module, "resolve_target", fake_resolve)
@@ -1154,6 +1157,7 @@ def test_scan_api_preserves_week2_findings_and_partial_results(monkeypatch):
     assert captured["scan_url"] == "https://example.com"
     assert captured["resolved_target"] is resolved
     assert captured["include_expanded_checks"] is True
+    assert captured["authorization_confirmed"] is True
 
     report = response.get_json()
     assert report == engine_report
@@ -2486,8 +2490,10 @@ def test_scan_can_request_expanded_checks(monkeypatch):
     )
 
     def fake_scan(url, resolved_target=None, deadline=None,
-                  include_expanded_checks=False):
+                  include_expanded_checks=False,
+                  authorization_confirmed=False):
         captured["include_expanded_checks"] = include_expanded_checks
+        captured["authorization_confirmed"] = authorization_confirmed
         captured["resolved_target"] = resolved_target
         return engine_report
 
@@ -2504,6 +2510,7 @@ def test_scan_can_request_expanded_checks(monkeypatch):
 
     assert response.status_code == 200
     assert captured["include_expanded_checks"] is True
+    assert captured["authorization_confirmed"] is True
     assert captured["resolved_target"] is resolved
     report = response.get_json()
     assert report == engine_report
@@ -2538,8 +2545,10 @@ def test_scan_expanded_report_keeps_empty_correlations_and_version(
     )
 
     def fake_scan(url, resolved_target=None, deadline=None,
-                  include_expanded_checks=False):
+                  include_expanded_checks=False,
+                  authorization_confirmed=False):
         captured["include_expanded_checks"] = include_expanded_checks
+        captured["authorization_confirmed"] = authorization_confirmed
         return engine_report
 
     monkeypatch.setattr(api_module, "scan_target", fake_scan)
@@ -2555,6 +2564,7 @@ def test_scan_expanded_report_keeps_empty_correlations_and_version(
 
     assert response.status_code == 200
     assert captured["include_expanded_checks"] is True
+    assert captured["authorization_confirmed"] is True
     assert response.get_json() == engine_report
     assert response.json["correlations"] == []
     assert response.json["correlation_rules_version"] == "2.0.0"
@@ -2868,6 +2878,192 @@ def _patch_expanded_cookie_api_dependencies(
             "Passive takeover indicators",
         ),
     )
+
+
+def test_scan_api_preserves_dns_results_and_isolates_single_check_failure(
+    monkeypatch,
+):
+    """Preserve DNS evaluator outcomes through Flask and retain partial reports."""
+    from security_scanner.checks.result import CheckResult
+
+    _patch_expanded_cookie_api_dependencies(
+        monkeypatch,
+        cookie_evidence_available=False,
+        cookie_observations=(),
+        raw_set_cookie="",
+    )
+
+    expected = {
+        "dns_spf": ("warning", "SPF fixture evidence"),
+        "dns_dmarc": ("not_verified", "DMARC fixture evidence"),
+        "dnssec": ("error", "DNSSEC fixture evidence"),
+        "subdomain_takeover_indicators": (
+            "warning",
+            "Takeover fixture evidence",
+        ),
+    }
+    observed = {}
+
+    def make_result(check_id, status, evidence):
+        return CheckResult(
+            check_id=check_id,
+            title=f"{check_id} fixture",
+            status=status,
+            severity="medium" if status == "warning" else "info",
+            confidence="low",
+            evidence=evidence,
+            explanation=f"Preserved API result for {check_id}.",
+            recommendation=f"Review {check_id} evidence.",
+            limitations=("Controlled Backend API integration fixture.",),
+        )
+
+    def evaluator(check_id):
+        def run(domain, deadline=None):
+            observed[check_id] = {"domain": domain, "deadline": deadline}
+            status, evidence = expected[check_id]
+            return make_result(check_id, status, evidence)
+        return run
+
+    monkeypatch.setattr(
+        "security_scanner.report.evaluate_spf_domain",
+        evaluator("dns_spf"),
+    )
+    monkeypatch.setattr(
+        "security_scanner.report.evaluate_dmarc_domain",
+        evaluator("dns_dmarc"),
+    )
+    monkeypatch.setattr(
+        "security_scanner.report.evaluate_dnssec_domain",
+        evaluator("dnssec"),
+    )
+    monkeypatch.setattr(
+        "security_scanner.report.evaluate_takeover_domain",
+        evaluator("subdomain_takeover_indicators"),
+    )
+
+    app = api_module.create_app()
+    response = app.test_client().post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": True,
+            "include_expanded_checks": True,
+        },
+    )
+
+    assert response.status_code == 200
+    report = response.get_json()
+    findings = {item["check_id"]: item for item in report["findings"]}
+
+    for check_id, (expected_status, expected_evidence) in expected.items():
+        finding = findings[check_id]
+        assert finding["status"] == expected_status
+        assert finding["evidence"] == expected_evidence
+        assert finding["title"]
+        assert finding["explanation"]
+        assert finding["recommendation"]
+        assert isinstance(finding["limitations"], list)
+        assert observed[check_id]["domain"] == "example.com"
+        assert observed[check_id]["deadline"] is not None
+
+    assert report["status"] == "completed"
+    assert len(report["findings"]) == report["summary"]["total"] == 30
+    for status in ("passed", "warning", "not_verified", "error", "skipped"):
+        assert report["summary"][status] == sum(
+            item["status"] == status for item in report["findings"]
+        )
+
+
+def test_scan_api_preserves_cache_and_passive_results(monkeypatch):
+    """Preserve cache and passive evaluator outcomes through the Flask API."""
+    from security_scanner.checks.result import CheckResult
+
+    _patch_expanded_cookie_api_dependencies(
+        monkeypatch,
+        cookie_evidence_available=False,
+        cookie_observations=(),
+        raw_set_cookie="",
+    )
+
+    expected = {
+        "cache_security": ("warning", "Cache fixture evidence", "medium", "high"),
+        "xss_passive_indicators": (
+            "not_verified",
+            "XSS passive fixture evidence",
+            "info",
+            "low",
+        ),
+        "sqli_passive_indicators": (
+            "warning",
+            "SQLi passive fixture evidence",
+            "low",
+            "medium",
+        ),
+    }
+
+    def make_result(check_id, status, evidence, severity, confidence):
+        return CheckResult(
+            check_id=check_id,
+            title=f"{check_id} fixture",
+            status=status,
+            severity=severity,
+            confidence=confidence,
+            evidence=evidence,
+            explanation=f"Preserved API result for {check_id}.",
+            recommendation=f"Review {check_id} evidence.",
+            limitations=("Controlled Backend API integration fixture.",),
+        )
+
+    cache_result = make_result("cache_security", *expected["cache_security"])
+    xss_result = make_result(
+        "xss_passive_indicators",
+        *expected["xss_passive_indicators"],
+    )
+    sqli_result = make_result(
+        "sqli_passive_indicators",
+        *expected["sqli_passive_indicators"],
+    )
+
+    monkeypatch.setattr(
+        "security_scanner.report.evaluate_cache_evidence",
+        lambda evidence: (cache_result,),
+    )
+    monkeypatch.setattr(
+        "security_scanner.report.evaluate_passive_evidence",
+        lambda evidence: (xss_result, sqli_result),
+    )
+
+    app = api_module.create_app()
+    response = app.test_client().post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": True,
+            "include_expanded_checks": True,
+        },
+    )
+
+    assert response.status_code == 200
+    report = response.get_json()
+    findings = {item["check_id"]: item for item in report["findings"]}
+
+    for check_id, (status, evidence, severity, confidence) in expected.items():
+        finding = findings[check_id]
+        assert finding["status"] == status
+        assert finding["evidence"] == evidence
+        assert finding["severity"] == severity
+        assert finding["confidence"] == confidence
+        assert finding["title"]
+        assert finding["explanation"]
+        assert finding["recommendation"]
+        assert isinstance(finding["limitations"], list)
+
+    assert report["status"] == "completed"
+    assert len(report["findings"]) == report["summary"]["total"] == 30
+    for status in ("passed", "warning", "not_verified", "error", "skipped"):
+        assert report["summary"][status] == sum(
+            item["status"] == status for item in report["findings"]
+        )
 
 
 def test_scan_api_aggregates_multiple_cookie_attributes_without_disclosing_values(
@@ -3690,3 +3886,349 @@ def test_scan_passes_detailed_resolved_target_to_engine(monkeypatch):
     assert captured["resolved_target"] is resolved
     assert captured["deadline"] == resolution_calls[0][1]
 
+
+
+
+def test_backend_scanner_forwards_expanded_authorization(monkeypatch):
+    """The backend adapter forwards explicit authorization to the report engine."""
+    captured = {}
+
+    def fake_engine(target_url, **kwargs):
+        captured["target_url"] = target_url
+        captured["kwargs"] = kwargs
+        return {"status": "completed"}
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", fake_engine)
+
+    report = scanner_adapter.scan_target(
+        "https://example.com",
+        resolved_target=object(),
+        deadline=123.0,
+        include_expanded_checks=True,
+        authorization_confirmed=True,
+    )
+
+    assert report == {"status": "completed"}
+    assert captured["target_url"] == "https://example.com"
+    assert captured["kwargs"]["include_expanded_checks"] is True
+    assert captured["kwargs"]["authorization_confirmed"] is True
+    assert captured["kwargs"]["deadline"] == 123.0
+
+def test_backend_scanner_rejects_expanded_checks_without_authorization(monkeypatch):
+    """The backend adapter must fail closed before calling older scanner engines."""
+    called = False
+
+    def unexpected_engine(target_url, **kwargs):
+        nonlocal called
+        called = True
+        raise AssertionError("The engine must not run without authorization.")
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", unexpected_engine)
+
+    with pytest.raises(PermissionError, match="Explicit authorization required"):
+        scanner_adapter.scan_target(
+            "https://example.com",
+            include_expanded_checks=True,
+            authorization_confirmed=False,
+        )
+
+    assert called is False
+
+
+def test_backend_scanner_supports_legacy_engine_after_authorization(monkeypatch):
+    """Older report engines remain callable only through the authorized adapter."""
+    captured = {}
+
+    def legacy_engine(target_url, resolved_target=None, deadline=None,
+                      include_expanded_checks=False):
+        captured["target_url"] = target_url
+        captured["include_expanded_checks"] = include_expanded_checks
+        return {"status": "completed"}
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", legacy_engine)
+
+    report = scanner_adapter.scan_target(
+        "https://example.com",
+        include_expanded_checks=True,
+        authorization_confirmed=True,
+    )
+
+    assert report == {"status": "completed"}
+    assert captured == {
+        "target_url": "https://example.com",
+        "include_expanded_checks": True,
+    }
+
+
+
+def test_backend_scanner_forwards_assessment_and_selected_checks(monkeypatch):
+    """The Backend adapter forwards the new opt-in scanner options unchanged."""
+    captured = {}
+
+    def fake_engine(target_url, **kwargs):
+        captured["target_url"] = target_url
+        captured["kwargs"] = kwargs
+        return {"status": "completed"}
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", fake_engine)
+    monkeypatch.setattr(
+        scanner_adapter._scanner_report,
+        "normalize_execution_selection",
+        lambda check_ids: tuple(check_ids),
+        raising=False,
+    )
+
+    report = scanner_adapter.scan_target(
+        "https://example.com",
+        resolved_target=object(),
+        deadline=123.0,
+        authorization_confirmed=True,
+        include_assessment_v1=True,
+        check_ids=["dns_spf", "header_hsts"],
+    )
+
+    assert report == {"status": "completed"}
+    assert captured["target_url"] == "https://example.com"
+    assert captured["kwargs"]["include_assessment_v1"] is True
+    assert captured["kwargs"]["check_ids"] == ["dns_spf", "header_hsts"]
+    assert captured["kwargs"]["authorization_confirmed"] is True
+    assert captured["kwargs"]["deadline"] == 123.0
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"check_ids": []},
+        {"check_ids": "header_hsts"},
+        {"check_ids": ["" ]},
+        {"check_ids": ["header_hsts", 7]},
+        {"check_ids": [" header_hsts"]},
+        {"check_ids": ["header_hsts"] * 31},
+        {"include_assessment_v1": "true"},
+        {"check_ids": ["header_hsts"], "include_expanded_checks": True},
+    ],
+)
+def test_scan_rejects_invalid_new_scan_options_before_resolution(monkeypatch, payload):
+    """Invalid selection options are rejected before DNS or scanner execution."""
+    app = api_module.create_app()
+    client = app.test_client()
+
+    def unexpected_resolution(*args, **kwargs):
+        raise AssertionError("DNS resolution must not run for invalid options")
+
+    monkeypatch.setattr(api_module, "resolve_target", unexpected_resolution)
+    request_payload = {
+        "target_url": "https://example.com",
+        "authorization_confirmed": True,
+        **payload,
+    }
+
+    response = client.post("/api/v1/scan", json=request_payload)
+
+    assert response.status_code == 400
+    assert response.json["error"]["code"] == "INVALID_REQUEST"
+
+
+def test_scan_api_forwards_assessment_and_selected_checks(monkeypatch):
+    """The Flask route forwards only explicitly requested new options."""
+    app = api_module.create_app()
+    client = app.test_client()
+    resolved = object()
+    captured = {}
+
+    monkeypatch.setattr(
+        api_module,
+        "resolve_target",
+        lambda target_url, deadline=None: (resolved, None),
+    )
+    monkeypatch.setattr(api_module, "validate_scan_options", lambda **kwargs: None)
+
+    def fake_scan(target_url, **kwargs):
+        captured["target_url"] = target_url
+        captured["kwargs"] = kwargs
+        return {"status": "completed"}
+
+    monkeypatch.setattr(api_module, "scan_target", fake_scan)
+
+    response = client.post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": True,
+            "include_assessment_v1": True,
+            "check_ids": ["dns_spf", "header_hsts"],
+        },
+    )
+
+    assert response.status_code == 200
+    assert captured["target_url"] == "https://example.com"
+    assert captured["kwargs"]["resolved_target"] is resolved
+    assert captured["kwargs"]["include_assessment_v1"] is True
+    assert captured["kwargs"]["check_ids"] == ["dns_spf", "header_hsts"]
+    assert captured["kwargs"]["authorization_confirmed"] is True
+
+
+def test_scan_api_reports_unavailable_scanner_option(monkeypatch):
+    """Older scanner engines return a clear 501 instead of a generic server error."""
+    app = api_module.create_app()
+    client = app.test_client()
+    resolved = object()
+
+    monkeypatch.setattr(
+        api_module,
+        "resolve_target",
+        lambda target_url, deadline=None: (resolved, None),
+    )
+
+    def legacy_engine(target_url, resolved_target=None, deadline=None):
+        return {"status": "completed"}
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", legacy_engine)
+
+    response = client.post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": True,
+            "include_assessment_v1": True,
+        },
+    )
+
+    assert response.status_code == 501
+    assert response.json["error"]["code"] == "SCANNER_OPTION_UNAVAILABLE"
+
+
+def test_scan_api_rejects_unavailable_assessment_before_dns(monkeypatch):
+    """Unsupported assessment options fail before target resolution or network activity."""
+    app = api_module.create_app()
+    client = app.test_client()
+
+    def unexpected_resolution(*args, **kwargs):
+        raise AssertionError("Capability checks must run before DNS resolution")
+
+    monkeypatch.setattr(api_module, "resolve_target", unexpected_resolution)
+
+    response = client.post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": True,
+            "include_assessment_v1": True,
+        },
+    )
+
+    assert response.status_code == 501
+    assert response.json["error"]["code"] == "SCANNER_OPTION_UNAVAILABLE"
+
+
+def test_backend_scanner_validates_selection_using_engine_registry(monkeypatch):
+    """Selected IDs are checked against the scanner's authoritative registry."""
+    def fake_engine(
+        target_url,
+        resolved_target=None,
+        deadline=None,
+        include_expanded_checks=False,
+        authorization_confirmed=False,
+        *,
+        include_assessment_v1=False,
+        check_ids=None,
+    ):
+        return {"status": "completed"}
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", fake_engine)
+    monkeypatch.setattr(
+        scanner_adapter._scanner_report,
+        "normalize_execution_selection",
+        lambda check_ids: tuple(check_ids),
+        raising=False,
+    )
+
+    scanner_adapter.validate_scan_options(
+        authorization_confirmed=True,
+        include_assessment_v1=True,
+        check_ids=["dns_spf", "header_hsts"],
+    )
+
+
+def test_backend_scanner_rejects_unregistered_selection_before_engine(monkeypatch):
+    """Unknown or non-selectable IDs fail during preflight, before a scan starts."""
+    called = False
+
+    def fake_engine(
+        target_url,
+        resolved_target=None,
+        deadline=None,
+        include_expanded_checks=False,
+        authorization_confirmed=False,
+        *,
+        include_assessment_v1=False,
+        check_ids=None,
+    ):
+        nonlocal called
+        called = True
+        return {"status": "completed"}
+
+    def reject_selection(check_ids):
+        raise ValueError("Unknown or unavailable check ID")
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", fake_engine)
+    monkeypatch.setattr(
+        scanner_adapter._scanner_report,
+        "normalize_execution_selection",
+        reject_selection,
+        raising=False,
+    )
+
+    with pytest.raises(ValueError, match="Unknown or unavailable"):
+        scanner_adapter.validate_scan_options(
+            authorization_confirmed=True,
+            check_ids=["not_registered"],
+        )
+
+    assert called is False
+
+
+def test_scan_rejects_selected_checks_without_authorization_before_dns(monkeypatch):
+    """Selected collection cannot begin DNS resolution without explicit authorization."""
+    app = api_module.create_app()
+    client = app.test_client()
+
+    def unexpected_resolution(*args, **kwargs):
+        raise AssertionError("Unauthorized requests must be rejected before DNS")
+
+    monkeypatch.setattr(api_module, "resolve_target", unexpected_resolution)
+
+    response = client.post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": False,
+            "check_ids": ["dns_spf"],
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json["error"]["code"] == "AUTHORIZATION_REQUIRED"
+
+
+def test_scan_api_rejects_unavailable_selection_before_dns(monkeypatch):
+    """Selected collection is not silently accepted by an older scanner engine."""
+    app = api_module.create_app()
+    client = app.test_client()
+
+    def unexpected_resolution(*args, **kwargs):
+        raise AssertionError("Unsupported selection must fail before DNS")
+
+    monkeypatch.setattr(api_module, "resolve_target", unexpected_resolution)
+
+    response = client.post(
+        "/api/v1/scan",
+        json={
+            "target_url": "https://example.com",
+            "authorization_confirmed": True,
+            "check_ids": ["dns_spf"],
+        },
+    )
+
+    assert response.status_code == 501
+    assert response.json["error"]["code"] == "SCANNER_OPTION_UNAVAILABLE"
