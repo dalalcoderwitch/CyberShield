@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 import backend.app as api_module
+import backend.scanner as scanner_adapter
 
 
 def test_health_endpoint():
@@ -1131,10 +1132,12 @@ def test_scan_api_preserves_week2_findings_and_partial_results(monkeypatch):
         resolved_target=None,
         deadline=None,
         include_expanded_checks=False,
+        authorization_confirmed=False,
     ):
         captured["scan_url"] = url
         captured["resolved_target"] = resolved_target
         captured["include_expanded_checks"] = include_expanded_checks
+        captured["authorization_confirmed"] = authorization_confirmed
         return engine_report
 
     monkeypatch.setattr(api_module, "resolve_target", fake_resolve)
@@ -1154,6 +1157,7 @@ def test_scan_api_preserves_week2_findings_and_partial_results(monkeypatch):
     assert captured["scan_url"] == "https://example.com"
     assert captured["resolved_target"] is resolved
     assert captured["include_expanded_checks"] is True
+    assert captured["authorization_confirmed"] is True
 
     report = response.get_json()
     assert report == engine_report
@@ -2486,8 +2490,10 @@ def test_scan_can_request_expanded_checks(monkeypatch):
     )
 
     def fake_scan(url, resolved_target=None, deadline=None,
-                  include_expanded_checks=False):
+                  include_expanded_checks=False,
+                  authorization_confirmed=False):
         captured["include_expanded_checks"] = include_expanded_checks
+        captured["authorization_confirmed"] = authorization_confirmed
         captured["resolved_target"] = resolved_target
         return engine_report
 
@@ -2504,6 +2510,7 @@ def test_scan_can_request_expanded_checks(monkeypatch):
 
     assert response.status_code == 200
     assert captured["include_expanded_checks"] is True
+    assert captured["authorization_confirmed"] is True
     assert captured["resolved_target"] is resolved
     report = response.get_json()
     assert report == engine_report
@@ -2538,8 +2545,10 @@ def test_scan_expanded_report_keeps_empty_correlations_and_version(
     )
 
     def fake_scan(url, resolved_target=None, deadline=None,
-                  include_expanded_checks=False):
+                  include_expanded_checks=False,
+                  authorization_confirmed=False):
         captured["include_expanded_checks"] = include_expanded_checks
+        captured["authorization_confirmed"] = authorization_confirmed
         return engine_report
 
     monkeypatch.setattr(api_module, "scan_target", fake_scan)
@@ -2555,6 +2564,7 @@ def test_scan_expanded_report_keeps_empty_correlations_and_version(
 
     assert response.status_code == 200
     assert captured["include_expanded_checks"] is True
+    assert captured["authorization_confirmed"] is True
     assert response.get_json() == engine_report
     assert response.json["correlations"] == []
     assert response.json["correlation_rules_version"] == "2.0.0"
@@ -3876,3 +3886,30 @@ def test_scan_passes_detailed_resolved_target_to_engine(monkeypatch):
     assert captured["resolved_target"] is resolved
     assert captured["deadline"] == resolution_calls[0][1]
 
+
+
+
+def test_backend_scanner_forwards_expanded_authorization(monkeypatch):
+    """The backend adapter forwards explicit authorization to the report engine."""
+    captured = {}
+
+    def fake_engine(target_url, **kwargs):
+        captured["target_url"] = target_url
+        captured["kwargs"] = kwargs
+        return {"status": "completed"}
+
+    monkeypatch.setattr(scanner_adapter, "_scan_target", fake_engine)
+
+    report = scanner_adapter.scan_target(
+        "https://example.com",
+        resolved_target=object(),
+        deadline=123.0,
+        include_expanded_checks=True,
+        authorization_confirmed=True,
+    )
+
+    assert report == {"status": "completed"}
+    assert captured["target_url"] == "https://example.com"
+    assert captured["kwargs"]["include_expanded_checks"] is True
+    assert captured["kwargs"]["authorization_confirmed"] is True
+    assert captured["kwargs"]["deadline"] == 123.0
