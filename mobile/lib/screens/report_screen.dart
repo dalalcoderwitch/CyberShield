@@ -189,7 +189,7 @@ class _ReportScreenState extends State<ReportScreen> {
           _SummaryCard(
             title: 'اجتازت',
             value: _summaryValue('passed'),
-            color: accent,
+            color: const Color(0xFF39D98A),
             icon: Icons.check_circle_outline,
             onTap: () => _showSummaryDialog(
               title: 'الفحوصات التي اجتازت',
@@ -207,12 +207,12 @@ class _ReportScreenState extends State<ReportScreen> {
             ),
           ),
           _SummaryCard(
-            title: 'نتائج غير متحققة',
+            title: 'نتائج قيد التحقق',
             value: _summaryValue('not_verified'),
-            color: const Color(0xFF82B5F5),
+            color: const Color(0xFFB39DDB),
             icon: Icons.help_outline,
             onTap: () => _showSummaryDialog(
-              title: 'النتائج غير المتحققة',
+              title: 'النتائج قيد التحقق',
               status: 'not_verified',
             ),
           ),
@@ -380,8 +380,7 @@ class _ReportScreenState extends State<ReportScreen> {
                                       const SizedBox(height: 8),
                                   itemBuilder: (context, index) {
                                     final finding = filtered[index];
-                                    final statusColor =
-                                        _statusColor(finding.status);
+                                    final statusColor = _findingColor(finding);
                                     final severityColor =
                                         _severityColor(finding.severity);
 
@@ -762,7 +761,7 @@ class _ReportScreenState extends State<ReportScreen> {
 
   // بطاقة نتيجة الفحص الواحدة
   Widget _buildFindingCard(Finding finding) {
-    final color = _statusColor(finding.status);
+    final color = _findingColor(finding);
     final severityColor = _severityColor(finding.severity);
     final isHighlighted = _highlightedFinding == finding;
     return AnimatedContainer(
@@ -772,9 +771,13 @@ class _ReportScreenState extends State<ReportScreen> {
       margin: const EdgeInsets.only(bottom: 13),
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: isHighlighted
-            ? accent.withValues(alpha: 0.18)
-            : cardColor,
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: isHighlighted
+              ? [accent.withValues(alpha: 0.20), cardColor]
+              : [severityColor.withValues(alpha: 0.13), cardColor],
+        ),
         borderRadius: BorderRadius.circular(17),
         border: Border.all(
           color: isHighlighted
@@ -1101,11 +1104,11 @@ class _ReportScreenState extends State<ReportScreen> {
   String _statusLabel(String status) {
     switch (status) {
       case 'passed':
-        return 'اجتاز';
+        return 'ناجح';
       case 'warning':
         return 'تحذير';
       case 'not_verified':
-        return 'غير متحقق';
+        return 'قيد التحقق';
       case 'error':
         return 'خطأ';
       case 'skipped':
@@ -1164,17 +1167,35 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
+  // لون النتيجة يجمع بين حالة الفحص ومستوى خطورته.
+  Color _findingColor(Finding finding) {
+    switch (finding.status) {
+      case 'passed':
+        return const Color(0xFF39D98A);
+      case 'warning':
+      case 'error':
+        return _severityColor(finding.severity);
+      case 'not_verified':
+      case 'running':
+        return const Color(0xFFB39DDB);
+      case 'skipped':
+        return muted;
+      default:
+        return _severityColor(finding.severity);
+    }
+  }
+
   // تحديد لون الحالة
   Color _statusColor(String status) {
     switch (status) {
       case 'passed':
       case 'completed':
-        return accent;
+        return const Color(0xFF39D98A);
       case 'warning':
         return const Color(0xFFFFC66D);
       case 'not_verified':
       case 'running':
-        return const Color(0xFF82B5F5);
+        return const Color(0xFFB39DDB);
       case 'error':
       case 'failed':
         return const Color(0xFFFF7373);
